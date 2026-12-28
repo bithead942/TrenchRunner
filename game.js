@@ -1,0 +1,375 @@
+const $ = id => document.getElementById(id);
+const store = (k, d) => JSON.parse(localStorage.getItem(k) ?? JSON.stringify(d));
+const save = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+
+// ---------- Scaling ----------
+let scale = 1;
+function fit() {
+  scale = Math.min(innerWidth / 1920, innerHeight / 1080);
+  $('stage').style.transform = `translate(-50%,-50%) scale(${scale})`;
+}
+addEventListener('resize', fit); fit();
+
+// ---------- Audio ----------
+const sounds = {};
+for (const kind of ['music', 'sfx'])
+  for (const [name, file] of Object.entries(AUDIO_CONFIG[kind])) {
+    const a = sounds[name] = new Audio('audio/' + file);
+    a.loop = kind === 'music' || name === 'engine';
+    a.kind = kind;
+  }
+const vol = store('volume', { music: 0.6, sfx: 0.8, muted: false });
+let music = null;
+function applyVolume() {
+  for (const a of Object.values(sounds)) { a.volume = vol[a.kind]; a.muted = vol.muted; }
+  $('mute').textContent = vol.muted ? 'Unmute' : 'Mute';
+  save('volume', vol);
+}
+function play(name) { const a = sounds[name]; a.currentTime = 0; a.play().catch(() => {}); }
+function stop(name) { sounds[name].pause(); }
+function playMusic(name) { if (music === name) return; if (music) stop(music); music = name; play(name); }
+
+// ---------- Scene ----------
+const LEVELS = { easy: { time: 30, speed: 50, react: 1.3 }, medium: { time: 120, speed: 75, react: 1.05 }, hard: { time: 240, speed: 105, react: 0.85 } };
+const LANES = [-4, 0, 4];
+const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true });
+renderer.setSize(1920, 1080, false);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x02030a);
+scene.fog = new THREE.Fog(0x02030a, 90, 280);
+const camera = new THREE.PerspectiveCamera(65, 16 / 9, 0.1, 1200);
+scene.add(new THREE.HemisphereLight(0xcdd8ee, 0x26262c, 0.9));
+const sun = new THREE.DirectionalLight(0xffffff, 0.6); sun.position.set(-5, 10, 4); scene.add(sun);
+
+const rand = (a, b) => a + Math.random() * (b - a);
+const pick = list => list[Math.random() * list.length | 0];
+const lambert = c => new THREE.MeshLambertMaterial({ color: c });
+const glow = c => new THREE.MeshBasicMaterial({ color: c });
+const boxGeo = new THREE.BoxGeometry(1, 1, 1);
+const cylGeo = new THREE.CylinderGeometry(0.5, 0.5, 1, 10);
+function mesh(geo, mat, sx, sy, sz, x = 0, y = 0, z = 0, parent = scene) {
+  const m = new THREE.Mesh(geo, mat);
+  m.scale.set(sx, sy, sz); m.position.set(x, y, z); parent.add(m); return m;
+}
+
+// Star field
+const starPos = [];
+for (let i = 0; i < 1800; i++) starPos.push(rand(-600, 600), rand(5, 450), -600);
+const starGeo = new THREE.BufferGeometry();
+starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPos, 3));
+scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 2, sizeAttenuation: false, fog: false })));
+
+// Random trench detail, built in recycled chunks
+const CHUNK = 40, chunks = [], dummy = new THREE.Object3D(), tint = new THREE.Color();
+function detail(group, geo, mat, count, shade) {
+  const inst = new THREE.InstancedMesh(geo, mat, count);
+  for (let i = 0; i < count; i++) {
+    const z = rand(-CHUNK / 2, CHUNK / 2), floor = i % 3 === 0, side = i % 2 ? 1 : -1;
+    dummy.rotation.set(0, 0, 0);
+    if (floor) {
+      dummy.position.set(rand(-8.5, 8.5), 0, z);
+      dummy.scale.set(rand(0.5, 2.5), rand(0.1, 0.7), rand(0.5, 4));
+    } else {
+      dummy.position.set(side * 9.5, rand(0, 17), z);
+      dummy.scale.set(rand(0.3, 1.8), rand(0.4, 3), rand(0.5, 4));
+      if (geo === cylGeo) dummy.rotation.z = Math.PI / 2;
+    }
+    dummy.updateMatrix(); inst.setMatrixAt(i, dummy.matrix);
+    inst.setColorAt(i, tint.setScalar(rand(0.6, 1.1) * shade));
+  }
+  inst.frustumCulled = false; group.add(inst);
+}
+function buildTrench() {
+  chunks.splice(0).forEach(c => { scene.remove(c); c.children.forEach(m => m.dispose && m.dispose()); });
+  for (let i = 0; i < 8; i++) {
+    const g = new THREE.Group();
+    mesh(boxGeo, lambert(0x40444c), 20, 1, CHUNK, 0, -0.5, 0, g);
+    for (const s of [-1, 1]) mesh(boxGeo, lambert(0x555a63), 1, 18, CHUNK, s * 10.5, 9, 0, g);
+    detail(g, boxGeo, lambert(0x8b9099), 150, 1);
+    detail(g, cylGeo, lambert(0x8b9099), 30, 0.9);
+    for (let j = 0; j < 4; j++)
+      mesh(boxGeo, glow(pick([0xff5a3c, 0xffd9a0, 0x6ab8ff])), 0.2, 0.3, 1, pick([-8.6, 8.6]), rand(2, 13), rand(-20, 20), g);
+    g.position.z = -i * CHUNK; scene.add(g); chunks.push(g);
+  }
+}
+
+// Distant laser streaks
+const lasers = [];
+for (let i = 0; i < 10; i++)
+  lasers.push(mesh(boxGeo, glow(i % 2 ? 0x4dff66 : 0xff4040), 0.25, 0.25, 7, rand(-8, 8), rand(12, 26), rand(-280, 0)));
+
+// Ship: arrowhead hull, stepped wings, four engines in stacked pairs
+const ship = new THREE.Group();
+const hull = lambert(0xd9dde3), dark = lambert(0x4a505a);
+const nose = mesh(new THREE.ConeGeometry(0.6, 3.4, 4), hull, 1.2, 1, 0.7, 0, 0, -1.2, ship);
+nose.rotation.x = -Math.PI / 2;
+mesh(boxGeo, hull, 1.1, 0.6, 1.4, 0, 0, 1, ship);
+mesh(boxGeo, glow(0x24334a), 0.5, 0.25, 0.8, 0, 0.42, 0.3, ship);
+for (const s of [-1, 1]) {
+  mesh(boxGeo, hull, 0.8, 0.15, 1.6, s * 0.9, 0, 0.9, ship);
+  mesh(boxGeo, dark, 0.5, 0.12, 0.9, s * 1.5, 0, 1.3, ship);
+  for (const y of [-0.35, 0.35]) {
+    mesh(cylGeo, dark, 0.5, 1.3, 0.5, s * 0.85, y, 1.3, ship).rotation.x = Math.PI / 2;
+    mesh(new THREE.SphereGeometry(0.19, 10, 8), glow(0xff4f8b), 1, 1, 1, s * 0.85, y, 2, ship);
+  }
+}
+scene.add(ship);
+
+// ---------- Course ----------
+let objects = [], level, levelName, state = 'menu', t = 0, score = 0, lane = 1;
+const warn = glow(0xff7a1a), red = glow(0xff2a2a), metal = lambert(0x767c86);
+const barrier = new THREE.MeshBasicMaterial({ color: 0xff2a4a, transparent: true, opacity: 0.6 });
+
+function obstacle(l) {
+  const g = new THREE.Group(), x = LANES[l];
+  const type = pick(['pipes', 'barrier', l === 1 ? 'crane' : 'girder']);
+  if (type === 'pipes') {
+    for (const dx of [-1, 0, 1]) {
+      mesh(cylGeo, metal, 1, 3.5, 1, dx, 1.75, 0, g);
+      mesh(cylGeo, warn, 1.1, 0.35, 1.1, dx, 3.4, 0, g);
+    }
+  } else if (type === 'barrier') {
+    mesh(boxGeo, barrier, 3, 3, 0.3, 0, 1.6, 0, g);
+    for (const dx of [-1.6, 1.6]) mesh(boxGeo, warn, 0.3, 3.6, 0.6, dx, 1.8, 0, g);
+  } else if (type === 'crane') {
+    mesh(boxGeo, metal, 0.5, 14, 0.5, 0, 10, 0, g);
+    mesh(boxGeo, warn, 3, 1.8, 1.4, 0, 2, 0, g);
+    mesh(boxGeo, red, 3.1, 0.3, 1.5, 0, 2, 0, g);
+  } else {
+    const s = Math.sign(x);
+    mesh(boxGeo, warn, 6.5, 1.3, 1.3, s * 1.7, 1.9, 0, g);
+    for (let i = 0; i < 4; i++) mesh(boxGeo, red, 0.4, 1.4, 1.4, s * (i * 1.4 - 1), 1.9, 0, g);
+  }
+  g.position.x = x; return g;
+}
+
+const gemGeo = new THREE.OctahedronGeometry(0.7);
+const gems = { blue: glow(0x35a8ff), green: glow(0x3dff6e) };
+
+// Rows cycle through a shuffled bag of all three lanes, so no lane stays safe.
+// At most two lanes per row, and rows are spaced by reaction time.
+function buildCourse() {
+  objects.forEach(o => o.mesh && scene.remove(o.mesh));
+  objects = [];
+  const gap = level.speed * level.react;
+  let bag = [];
+  for (let hit = 2.6; hit < level.time - 0.8; hit += level.react * rand(1, 1.35)) {
+    if (!bag.length) bag = [0, 1, 2].sort(() => Math.random() - 0.5);
+    const blocked = [bag.pop()];
+    if (Math.random() < 0.4) blocked.push(pick([0, 1, 2].filter(l => l !== blocked[0])));
+    blocked.forEach(l => objects.push({ hit, lane: l }));
+    // Blue trail or a green crystal midway between rows
+    const mid = hit + level.react / 2, l = pick([0, 1, 2]);
+    if (Math.random() < 0.1) objects.push({ hit: mid, lane: l, gem: 'green' });
+    else if (Math.random() < 0.75)
+      for (let i = -1; i <= 1; i++) objects.push({ hit: mid + i * 4 / level.speed, lane: l, gem: 'blue' });
+    // Risky green: just ahead of an obstacle, with time left to swipe away
+    if (Math.random() < 0.07 && gap > 0) objects.push({ hit: hit - 0.45, lane: blocked[0], gem: 'green' });
+  }
+}
+
+// ---------- Game flow ----------
+let clock = 0, lastCount = 0, warned = false;
+const show = (id, on) => $(id).classList.toggle('hidden', !on);
+function setScore(n) { score = n; $('score').textContent = n; }
+
+function reset(next) {
+  state = next; clock = t = 0; lastCount = 0; warned = false; lane = 1;
+  objects.forEach(o => o.mesh && scene.remove(o.mesh)); objects = [];
+  finale.visible = false; debris.visible = false; $('flash').style.opacity = 0;
+  ship.visible = true; ship.position.set(0, 1.8, 0); ship.rotation.set(0, 0, 0);
+  stop('engine'); buildTrench(); setScore(0);
+  for (const id of ['menu', 'over', 'target', 'count']) show(id, id === 'menu' && next === 'menu');
+  show('hud', next === 'countdown'); show('end', next === 'countdown');
+}
+function toMenu() {
+  reset('menu'); playMusic('menu');
+  for (const b of document.querySelectorAll('[data-level]')) {
+    const name = b.dataset.level;
+    b.querySelector('small').textContent = `${{ easy: '30 seconds', medium: '2 minutes', hard: '4 minutes' }[name]}, best ${store('best-' + name, 0)}`;
+  }
+}
+function start(name) {
+  levelName = name; level = LEVELS[name];
+  reset('countdown'); buildCourse(); show('count', true);
+  $('fill').style.width = $('ship').style.left = '0%'; $('fill').style.background = '#7fd4ff';
+  if (music) { stop(music); music = null; }
+}
+function finish(won) {
+  state = 'over'; stop('engine');
+  if (score > store('best-' + levelName, 0)) save('best-' + levelName, score);
+  $('result').textContent = won ? 'Fortress destroyed!' : 'Ship destroyed';
+  $('final').textContent = 'Score ' + score;
+  show('over', true); show('hud', false); show('end', false); show('target', false);
+  playMusic('score');
+}
+
+// ---------- Finale ----------
+const finale = new THREE.Group();
+mesh(new THREE.TorusGeometry(2.2, 0.5, 8, 24), warn, 1, 1, 1, 0, 0, 0, finale).rotation.x = Math.PI / 2;
+mesh(cylGeo, glow(0xffe08a), 3.5, 0.2, 3.5, 0, 0, 0, finale);
+const bolts = [-1, 1].map(s => mesh(boxGeo, glow(0xff66aa), 0.3, 0.3, 4, s, 0, 0, finale));
+scene.add(finale);
+const debris = new THREE.Group();
+for (let i = 0; i < 220; i++) {
+  const m = mesh(boxGeo, glow(pick([0xffffff, 0xffd23d, 0xff7a1a, 0xff3020])), 1, 1, 1, 0, 0, 0, debris);
+  m.userData.v = new THREE.Vector3(rand(-1, 1), rand(-0.3, 1), rand(-1, 1)).multiplyScalar(rand(10, 45));
+}
+scene.add(debris);
+let boom = false, fired = false;
+function startFinale() {
+  state = 'finale'; clock = 0; boom = fired = false;
+  objects.forEach(o => o.mesh && scene.remove(o.mesh)); objects = [];
+  show('hud', false); show('end', false); show('target', false);
+  finale.visible = true; finale.position.set(0, 1, -110);
+  bolts.forEach(b => b.visible = false);
+  playMusic('finale');
+}
+function runFinale(dt) {
+  clock += dt;
+  if (clock < 2) finale.position.z = -110 + clock * 40;
+  ship.position.x *= 0.92;
+  if (clock > 1) {
+    if (!fired) { fired = true; play('fire'); }
+    bolts.forEach(b => {
+      b.visible = clock < 2;
+      const p = Math.min(1, clock - 1);
+      b.position.z = (ship.position.z - finale.position.z) * (1 - p);
+    });
+  }
+  if (clock > 2.1) { ship.position.y += dt * 12; ship.position.z -= dt * 12; ship.rotation.x = 0.5; }
+  if (clock > 3) {
+    if (!boom) {
+      boom = true; play('explosion'); debris.visible = true;
+      debris.children.forEach(m => m.position.set(rand(-8, 8), rand(0, 5), rand(-80, -20)));
+    }
+    debris.children.forEach(m => m.position.addScaledVector(m.userData.v, dt));
+    $('flash').style.opacity = Math.max(0, 1 - (clock - 3) / 1.5);
+  }
+  if (clock > 6) { $('flash').style.opacity = 0; finish(true); }
+}
+
+// ---------- Targeting display ----------
+const tc = $('target').getContext('2d');
+function drawTarget(left) {
+  const line = (color, ...p) => { tc.strokeStyle = color; tc.beginPath(); tc.moveTo(p[0], p[1]); tc.lineTo(p[2], p[3]); tc.stroke(); };
+  tc.fillStyle = '#000'; tc.fillRect(0, 0, 340, 260);
+  tc.lineWidth = 4; tc.strokeStyle = '#ffd83d'; tc.strokeRect(4, 4, 332, 252);
+  tc.lineWidth = 2;
+  for (const x of [20, 90, 250, 320]) { line('#ffd83d', x, 45, 170, 125); line('#ffd83d', x, 205, 170, 125); }
+  const k = left / 10;
+  for (let i = 0; i < 4; i++) {
+    const s = ((i + (left * 2 % 1)) / 4) * (0.3 + 0.7 * k);
+    tc.strokeStyle = '#ff3b30'; tc.strokeRect(170 - 150 * s, 125 - 80 * s, 300 * s, 160 * s);
+  }
+  tc.strokeStyle = '#ffd83d'; tc.strokeRect(160, 115, 20, 20);
+  tc.fillStyle = '#ffd83d'; tc.textAlign = 'center';
+  tc.font = '24px Bahnschrift, sans-serif'; tc.fillText('TARGETING', 170, 32);
+  tc.fillStyle = '#ff3b30'; tc.font = '34px Bahnschrift, sans-serif'; tc.fillText(left.toFixed(1), 170, 244);
+}
+
+// ---------- Input ----------
+function move(dir) {
+  if (state !== 'play' && state !== 'countdown') return;
+  const next = Math.max(0, Math.min(2, lane + dir));
+  if (next !== lane) { lane = next; play('lane'); }
+}
+let touch = null;
+$('stage').addEventListener('pointerdown', e => {
+  if (e.target.closest('button,input')) return;
+  if (state === 'finale') return finish(true);
+  touch = { id: e.pointerId, x: e.clientX, done: false };
+});
+addEventListener('pointermove', e => {
+  if (!touch || touch.done || e.pointerId !== touch.id) return;
+  const dx = e.clientX - touch.x;
+  if (Math.abs(dx) > 50 * scale) { move(Math.sign(dx)); touch.done = true; }
+});
+addEventListener('pointerup', e => {
+  if (!touch || e.pointerId !== touch.id) return;
+  if (!touch.done) move(e.clientX < innerWidth / 2 ? -1 : 1);
+  touch = null;
+});
+addEventListener('pointercancel', () => touch = null);
+addEventListener('keydown', e => { if (e.key === 'ArrowLeft') move(-1); if (e.key === 'ArrowRight') move(1); });
+addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('wheel', e => e.preventDefault(), { passive: false });
+
+let holdTimer;
+const release = () => { clearTimeout(holdTimer); $('end').style.background = ''; $('end').style.transition = ''; };
+$('end').onpointerdown = () => {
+  $('end').style.transition = 'background-size .7s linear';
+  $('end').style.background = 'linear-gradient(#ff4f7b,#ff4f7b) left/0% 100% no-repeat #161b22';
+  $('end').offsetWidth; $('end').style.backgroundSize = '100% 100%';
+  holdTimer = setTimeout(() => { release(); toMenu(); }, 700);
+};
+$('end').onpointerup = $('end').onpointerleave = $('end').onpointercancel = release;
+document.querySelectorAll('[data-level]').forEach(b => b.onclick = () => start(b.dataset.level));
+$('replay').onclick = () => start(levelName);
+$('back').onclick = toMenu;
+$('exit').onclick = () => window.close();
+$('mute').onclick = () => { vol.muted = !vol.muted; applyVolume(); };
+for (const kind of ['music', 'sfx']) {
+  $(kind + 'Vol').value = vol[kind];
+  $(kind + 'Vol').oninput = e => { vol[kind] = +e.target.value; applyVolume(); };
+}
+
+// ---------- Main loop ----------
+function step(dt) {
+  const speed = level && state !== 'menu' ? level.speed : 20;
+  if (state !== 'over') {
+    for (const c of chunks) { c.position.z += speed * dt; if (c.position.z > CHUNK) c.position.z -= CHUNK * chunks.length; }
+    for (const l of lasers) { l.position.z += (speed + 80) * dt; if (l.position.z > 10) l.position.z = -280; }
+  }
+  if (state === 'countdown' || state === 'play')
+    ship.position.x += (LANES[lane] - ship.position.x) * Math.min(1, dt * 16);
+  if (state === 'play' || state === 'countdown') ship.rotation.z = (ship.position.x - LANES[lane]) * 0.18;
+
+  if (state === 'countdown') {
+    clock += dt;
+    const n = 3 - Math.floor(clock);
+    $('count').textContent = n > 0 ? n : 'GO!';
+    if (n > 0 && n !== lastCount) { lastCount = n; play('countdown'); }
+    if (clock > 3.6) { state = 'play'; show('count', false); playMusic(levelName); play('engine'); }
+  } else if (state === 'play') {
+    t += dt;
+    const left = level.time - t;
+    for (const o of objects) {
+      if (o.done) continue;
+      const z = (t - o.hit) * level.speed;
+      if (z < -270) continue;
+      if (!o.mesh) {
+        o.mesh = o.gem ? mesh(gemGeo, gems[o.gem], 1, 1.4, 1, LANES[o.lane], 1.8) : obstacle(o.lane);
+        if (!o.gem) scene.add(o.mesh);
+      }
+      o.mesh.position.z = z;
+      if (o.gem) o.mesh.rotation.y += dt * 3;
+      const near = Math.abs(ship.position.x - LANES[o.lane]) < 2.2;
+      if (near && z > -1.5 && z < 2) {
+        if (!o.gem) { ship.visible = false; play('crash'); $('flash').style.opacity = 0.6;
+          setTimeout(() => $('flash').style.opacity = 0, 150); finish(false); return; }
+        setScore(score + (o.gem === 'green' ? 10 : 1)); play(o.gem);
+        $('score').classList.add('pop'); setTimeout(() => $('score').classList.remove('pop'), 150);
+      } else if (z < 8) continue;
+      scene.remove(o.mesh); o.done = true;
+    }
+    const pct = Math.min(100, t / level.time * 100) + '%';
+    $('fill').style.width = $('ship').style.left = pct;
+    if (left <= 10) {
+      if (!warned) { warned = true; show('target', true); play('alert'); playMusic('final10'); $('fill').style.background = '#ffb52e'; }
+      drawTarget(Math.max(0, left));
+    }
+    if (left <= 0) startFinale();
+  } else if (state === 'finale') runFinale(dt);
+
+  camera.position.set(ship.position.x * 0.5, 5.8, 11);
+  camera.lookAt(ship.position.x * 0.3, 3.2, -20);
+}
+
+let last = performance.now();
+function loop(now) {
+  step(Math.min(0.05, (now - last) / 1000)); last = now;
+  renderer.render(scene, camera);
+  requestAnimationFrame(loop);
+}
+applyVolume(); toMenu(); requestAnimationFrame(loop);
