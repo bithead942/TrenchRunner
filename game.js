@@ -146,7 +146,7 @@ for (const s of [-1, 1]) {
 scene.add(ship);
 
 // ---------- Course ----------
-let objects = [], level, levelName, state = 'menu', t = 0, score = 0, lane = 1, overTimer;
+let objects = [], level, levelName, state = 'menu', t = 0, score = 0, lane = 1, overTimer, overReadyAt = 0;
 const warn = glow(0xff7a1a), red = glow(0xff2a2a), metal = lambert(0x767c86);
 const barrier = new THREE.MeshBasicMaterial({ color: 0xff2a4a, transparent: true, opacity: 0.6 });
 
@@ -261,6 +261,7 @@ function finish(won) {
   show('over', true); show('hud', false); show('end', false); show('target', false);
   clearTimeout(overTimer);
   overTimer = setTimeout(toMenu, 30000);
+  overReadyAt = performance.now() + 800;
   playMusic(won ? 'medal' : 'score');
 }
 
@@ -362,8 +363,8 @@ $('end').onpointerdown = () => {
 };
 $('end').onpointerup = $('end').onpointerleave = $('end').onpointercancel = release;
 document.querySelectorAll('[data-level]').forEach(b => b.onclick = () => start(b.dataset.level));
-$('replay').onclick = () => start(levelName);
-$('back').onclick = toMenu;
+$('replay').onclick = () => { if (performance.now() < overReadyAt) return; start(levelName); };
+$('back').onclick = () => { if (performance.now() < overReadyAt) return; toMenu(); };
 $('exit').onclick = () => window.close();
 $('volume').value = vol.level;
 $('volume').oninput = e => { vol.level = +e.target.value; applyVolume(); };
