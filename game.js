@@ -189,8 +189,10 @@ function buildCourse() {
     // Blue trail or a green crystal midway between rows
     const mid = hit + level.react / 2, l = pick([0, 1, 2]);
     if (Math.random() < 0.1 * 1.1) objects.push({ hit: mid, lane: l, gem: 'green' });
-    else if (Math.random() < 0.75 * 1.1)
-      for (let i = -2; i <= 2; i++) objects.push({ hit: mid + i * 4 / level.speed, lane: l, gem: 'blue' });
+    else if (Math.random() < 0.75 * 1.1) {
+      const n = 2 + (Math.random() * 6 | 0), off = (n - 1) / 2;
+      for (let i = 0; i < n; i++) objects.push({ hit: mid + (i - off) * 4 / level.speed, lane: l, gem: 'blue' });
+    }
     // Risky green: just ahead of an obstacle, with time left to swipe away
     if (Math.random() < 0.07 * 1.1 && gap > 0) objects.push({ hit: hit - 0.45, lane: blocked[0], gem: 'green' });
   }
