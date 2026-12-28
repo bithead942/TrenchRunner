@@ -49,7 +49,7 @@ function chime(freq, dur = 0.15, type = 'sine') {
 // ---------- Scene ----------
 const LEVELS = {
   easy: { time: 30, speed: 30, react: 1.3, double: 0, crystals: { blue: 58, green: 3 } },
-  medium: { time: 120, speed: 45, react: 1.05, double: 0.4, crystals: { blue: 310, green: 18 } },
+  medium: { time: 120, speed: 45, react: 1.05, double: 0.3, crystals: { blue: 310, green: 18 } },
   hard: { time: 240, speed: 60, react: 0.85, double: 0.6, crystals: { blue: 780, green: 44 } }
 };
 const LANES = [-4, 0, 4];
