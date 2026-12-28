@@ -164,9 +164,10 @@ function obstacle(l) {
     mesh(boxGeo, warn, 3, 1.8, 1.4, 0, 2, 0, g);
     mesh(boxGeo, red, 3.1, 0.3, 1.5, 0, 2, 0, g);
   } else {
-    for (const dx of [-2.4, 2.4]) mesh(boxGeo, warn, 0.5, 6, 0.5, dx, 3, 0, g);
-    mesh(boxGeo, warn, 5.3, 1.1, 1.1, 0, 5.6, 0, g);
-    for (let i = 0; i < 4; i++) mesh(boxGeo, red, 0.4, 1.2, 1.2, -1.8 + i * 1.2, 5.6, 0, g);
+    for (const dx of [-2.4, 2.4]) mesh(boxGeo, warn, 0.5, 5, 0.5, dx, 2.5, 0, g);
+    mesh(boxGeo, dark, 4.2, 3.4, 0.4, 0, 2.2, 0, g);
+    mesh(boxGeo, warn, 5.3, 1.1, 1.1, 0, 4.6, 0, g);
+    for (let i = 0; i < 4; i++) mesh(boxGeo, red, 0.4, 1.2, 1.2, -1.8 + i * 1.2, 4.6, 0, g);
   }
   g.position.x = x; return g;
 }
