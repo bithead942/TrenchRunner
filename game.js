@@ -23,8 +23,7 @@ const vol = store('volume', { level: 0.7, muted: false });
 if (vol.level === undefined) vol.level = vol.music ?? 0.7;
 let music = null, bed = null;
 function applyVolume() {
-  for (const a of Object.values(sounds)) { a.volume = vol.level * (a.name === 'medley' ? 0.5 : 1); a.muted = vol.muted; }
-  $('mute').textContent = vol.muted ? 'Unmute' : 'Mute';
+  for (const a of Object.values(sounds)) a.volume = vol.level * (a.name === 'medley' ? 0.5 : 1);
   save('volume', vol);
 }
 function play(name) { const a = sounds[name]; a.currentTime = 0; a.play().catch(() => {}); }
@@ -36,7 +35,6 @@ function stopBed() { if (bed) { stop(bed); bed = null; } }
 // Crystal chimes (synthesized; missing sfx files stay silent)
 let actx = null;
 function chime(freq, dur = 0.15, type = 'sine') {
-  if (vol.muted) return;
   actx = actx || new (window.AudioContext || window.webkitAudioContext)();
   if (actx.state === 'suspended') actx.resume();
   const t0 = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();
@@ -239,7 +237,6 @@ function reset(next) {
   stop('engine'); stopBed(); buildTrench(); setScore(0);
   for (const id of ['menu', 'over', 'target', 'count']) show(id, id === 'menu' && next === 'menu');
   show('hud', next === 'countdown'); show('end', next === 'countdown');
-  show('mute', next === 'menu');
 }
 function toMenu() {
   reset('menu'); playMusic('menu');
@@ -347,7 +344,6 @@ document.querySelectorAll('[data-level]').forEach(b => b.onclick = () => start(b
 $('replay').onclick = () => start(levelName);
 $('back').onclick = toMenu;
 $('exit').onclick = () => window.close();
-$('mute').onclick = () => { vol.muted = !vol.muted; applyVolume(); };
 $('volume').value = vol.level;
 $('volume').oninput = e => { vol.level = +e.target.value; applyVolume(); };
 
