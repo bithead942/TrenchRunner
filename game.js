@@ -15,7 +15,7 @@ const sounds = {};
 for (const kind of ['music', 'sfx'])
   for (const [name, file] of Object.entries(AUDIO_CONFIG[kind])) {
     const a = sounds[name] = new Audio('audio/' + file);
-    a.loop = kind === 'music' || name === 'engine';
+    a.loop = name === 'engine' || (kind === 'music' && !['easy', 'medium', 'hard'].includes(name));
     a.kind = kind;
     a.name = name;
   }
@@ -198,7 +198,8 @@ function start(name) {
   levelName = name; level = LEVELS[name];
   reset('countdown'); buildCourse(); show('count', true);
   $('fill').style.width = $('ship').style.left = '0%'; $('fill').style.background = '#7fd4ff';
-  if (music) { stop(music); music = null; }
+  if (music) stop(music);
+  music = levelName; play(levelName);
 }
 function finish(won) {
   state = 'over'; stop('engine'); stopBed();
@@ -309,7 +310,7 @@ function step(dt) {
     const n = 3 - Math.floor(clock);
     $('count').textContent = n > 0 ? n : 'GO!';
     if (n > 0 && n !== lastCount) { lastCount = n; play('countdown'); }
-    if (clock > 3.6) { state = 'play'; show('count', false); playMusic(levelName); playBed('medley'); play('engine'); }
+    if (clock > 3.6) { state = 'play'; show('count', false); playBed('medley'); play('engine'); }
   } else if (state === 'play') {
     t += dt;
     const left = level.time - t;
