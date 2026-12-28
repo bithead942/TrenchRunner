@@ -309,6 +309,7 @@ function move(dir) {
 }
 let touch = null;
 $('stage').addEventListener('pointerdown', e => {
+  if (e.pointerType === 'mouse') return;
   if (e.target.closest('button,input')) return;
   if (state === 'video') return skipVideo();
   touch = { id: e.pointerId, x: e.clientX, done: false };
@@ -316,7 +317,7 @@ $('stage').addEventListener('pointerdown', e => {
 addEventListener('pointermove', e => {
   if (!touch || touch.done || e.pointerId !== touch.id) return;
   const dx = e.clientX - touch.x;
-  if (Math.abs(dx) > 50 * scale) { move(Math.sign(dx)); touch.done = true; }
+  if (Math.abs(dx) > 30 * scale) { move(Math.sign(dx)); touch.done = true; }
 });
 addEventListener('pointerup', e => {
   if (!touch || e.pointerId !== touch.id) return;
@@ -324,12 +325,40 @@ addEventListener('pointerup', e => {
   touch = null;
 });
 addEventListener('pointercancel', () => touch = null);
+
+// Mouse input (drag or click left/right half) — separate from pointer events so it always works
+let mouseDown = null;
+$('stage').addEventListener('mousedown', e => {
+  if (e.target.closest('button,input')) return;
+  if (state === 'video') return skipVideo();
+  mouseDown = { x: e.clientX, done: false };
+});
+addEventListener('mousemove', e => {
+  if (!mouseDown) return;
+  if (!(e.buttons & 1)) { mouseDown = null; return; }
+  const dx = e.clientX - mouseDown.x;
+  if (Math.abs(dx) > 30 * scale) { move(Math.sign(dx)); mouseDown.done = true; }
+});
+addEventListener('mouseup', e => {
+  if (!mouseDown) return;
+  if (!mouseDown.done) move(e.clientX < innerWidth / 2 ? -1 : 1);
+  mouseDown = null;
+});
 addEventListener('keydown', e => {
   if (state === 'video') return skipVideo();
   if (e.key === 'ArrowLeft') move(-1); if (e.key === 'ArrowRight') move(1);
 });
 addEventListener('contextmenu', e => e.preventDefault());
-addEventListener('wheel', e => e.preventDefault(), { passive: false });
+// Trackpad horizontal swipes arrive as wheel events; accumulate deltaX into lane changes
+let wheelAcc = 0, wheelTimer;
+addEventListener('wheel', e => {
+  e.preventDefault();
+  if (state !== 'play' && state !== 'countdown') { wheelAcc = 0; return; }
+  wheelAcc += e.deltaX;
+  clearTimeout(wheelTimer);
+  wheelTimer = setTimeout(() => wheelAcc = 0, 200);
+  if (Math.abs(wheelAcc) > 80) { move(Math.sign(wheelAcc)); wheelAcc = 0; }
+}, { passive: false });
 
 let holdTimer;
 const release = () => { clearTimeout(holdTimer); $('end').style.background = ''; $('end').style.transition = ''; };
