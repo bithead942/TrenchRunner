@@ -34,7 +34,7 @@ function playBed(name) { if (bed === name) return; if (bed) stop(bed); bed = nam
 function stopBed() { if (bed) { stop(bed); bed = null; } }
 
 // ---------- Scene ----------
-const LEVELS = { easy: { time: 30, speed: 50, react: 1.3 }, medium: { time: 120, speed: 75, react: 1.05 }, hard: { time: 240, speed: 105, react: 0.85 } };
+const LEVELS = { easy: { time: 30, speed: 50, react: 1.3, double: 0 }, medium: { time: 120, speed: 75, react: 1.05, double: 0.4 }, hard: { time: 240, speed: 105, react: 0.85, double: 0.6 } };
 const LANES = [-4, 0, 4];
 const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true });
 renderer.setSize(1920, 1080, false);
@@ -167,7 +167,7 @@ function buildCourse() {
   for (let hit = 2.6; hit < level.time - 0.8; hit += level.react * rand(1, 1.35)) {
     if (!bag.length) bag = [0, 1, 2].sort(() => Math.random() - 0.5);
     const blocked = [bag.pop()];
-    if (levelName !== 'easy' && Math.random() < 0.4) blocked.push(pick([0, 1, 2].filter(l => l !== blocked[0])));
+    if (Math.random() < level.double) blocked.push(pick([0, 1, 2].filter(l => l !== blocked[0])));
     blocked.forEach(l => objects.push({ hit, lane: l }));
     // Blue trail or a green crystal midway between rows
     const mid = hit + level.react / 2, l = pick([0, 1, 2]);
