@@ -350,14 +350,15 @@ addEventListener('keydown', e => {
 });
 addEventListener('contextmenu', e => e.preventDefault());
 // Trackpad horizontal swipes arrive as wheel events; accumulate deltaX into lane changes
-let wheelAcc = 0, wheelTimer;
+let wheelAcc = 0, wheelTimer, wheelCooldown = 0;
 addEventListener('wheel', e => {
   e.preventDefault();
   if (state !== 'play' && state !== 'countdown') { wheelAcc = 0; return; }
+  if (performance.now() < wheelCooldown) { wheelAcc = 0; return; }
   wheelAcc += e.deltaX;
   clearTimeout(wheelTimer);
-  wheelTimer = setTimeout(() => wheelAcc = 0, 200);
-  if (Math.abs(wheelAcc) > 80) { move(Math.sign(wheelAcc)); wheelAcc = 0; }
+  wheelTimer = setTimeout(() => wheelAcc = 0, 300);
+  if (Math.abs(wheelAcc) > 100) { move(Math.sign(wheelAcc)); wheelAcc = 0; wheelCooldown = performance.now() + 400; }
 }, { passive: false });
 
 let holdTimer;
