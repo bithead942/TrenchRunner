@@ -120,10 +120,10 @@ for (const s of [-1, 1]) {
     w.rotation.z = s * d * 0.35;
     ship.add(w);
   }
-  for (const y of [-0.35, 0.35]) {
-    const e = mesh(cylGeo, dark, 0.55, 1.5, 0.55, s * 0.55, y, 1.05, ship);
+  for (const y of [-0.4, 0.4]) {
+    const e = mesh(cylGeo, dark, 0.55, 1.5, 0.55, s * 0.7, y, 1.65, ship);
     e.rotation.x = Math.PI / 2;
-    mesh(new THREE.SphereGeometry(0.2, 10, 8), glow(0xff4f8b), 1, 1, 1, s * 0.55, y, 1.85, ship);
+    mesh(new THREE.SphereGeometry(0.2, 10, 8), glow(0xff4f8b), 1, 1, 1, s * 0.7, y, 2.45, ship);
   }
 }
 scene.add(ship);
