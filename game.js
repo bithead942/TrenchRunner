@@ -117,12 +117,14 @@ for (const s of [-1, 1]) {
     w.position.set(s * 0.6, d * 0.3, 0.5);
     mesh(boxGeo, hull, 2.6, 0.09, 0.9, s * 1.3, 0, 0, w);
     mesh(boxGeo, dark, 0.5, 0.12, 0.95, s * 2.55, 0, 0, w);
-    w.rotation.z = s * d * 0.65;
+    w.rotation.z = s * d * 0.44;
     ship.add(w);
   }
-  const e = mesh(cylGeo, dark, 0.55, 1.5, 0.55, s * 0.55, 0, 2.1, ship);
-  e.rotation.x = Math.PI / 2;
-  mesh(new THREE.SphereGeometry(0.2, 10, 8), glow(0xff4f8b), 1, 1, 1, s * 0.55, 0, 2.9, ship);
+  for (const y of [-0.35, 0.35]) {
+    const e = mesh(cylGeo, dark, 0.55, 1.5, 0.55, s * 0.55, y, 2.1, ship);
+    e.rotation.x = Math.PI / 2;
+    mesh(new THREE.SphereGeometry(0.2, 10, 8), glow(0xff4f8b), 1, 1, 1, s * 0.55, y, 2.9, ship);
+  }
 }
 scene.add(ship);
 
