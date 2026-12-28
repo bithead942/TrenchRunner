@@ -26,8 +26,8 @@ function applyVolume() {
   for (const a of Object.values(sounds)) a.volume = vol.level * (a.name === 'medley' ? 0.5 : 1);
   save('volume', vol);
 }
-function play(name) { const a = sounds[name]; a.currentTime = 0; a.play().catch(() => {}); }
-function stop(name) { sounds[name].pause(); }
+function play(name) { const a = sounds[name]; if (!a) return; a.currentTime = 0; a.play().catch(() => {}); }
+function stop(name) { if (sounds[name]) sounds[name].pause(); }
 function playMusic(name) { if (music === name) return; if (music) stop(music); music = name; play(name); }
 function playBed(name) { if (bed === name) return; if (bed) stop(bed); bed = name; play(name); }
 function stopBed() { if (bed) { stop(bed); bed = null; } }
