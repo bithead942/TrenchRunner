@@ -245,7 +245,7 @@ function toMenu() {
   reset('menu'); playMusic('menu');
   for (const b of document.querySelectorAll('[data-level]')) {
     const name = b.dataset.level;
-    b.querySelector('small').textContent = `${{ easy: '30 seconds', medium: '2 minutes', hard: '4 minutes' }[name]}, best ${store('best-' + name, 0)}`;
+    b.querySelector('small').textContent = { easy: '30 seconds', medium: '2 minutes', hard: '4 minutes' }[name];
   }
 }
 function start(name) {
