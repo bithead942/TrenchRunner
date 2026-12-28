@@ -129,7 +129,7 @@ for (const s of [-1, 1]) {
 scene.add(ship);
 
 // ---------- Course ----------
-let objects = [], level, levelName, state = 'menu', t = 0, score = 0, lane = 1;
+let objects = [], level, levelName, state = 'menu', t = 0, score = 0, lane = 1, overTimer;
 const warn = glow(0xff7a1a), red = glow(0xff2a2a), metal = lambert(0x767c86);
 const barrier = new THREE.MeshBasicMaterial({ color: 0xff2a4a, transparent: true, opacity: 0.6 });
 
@@ -189,6 +189,7 @@ function setScore(n) { score = n; $('score').textContent = n; }
 function reset(next) {
   state = next; clock = t = 0; lastCount = 0; warned = false; lane = 1;
   objects.forEach(o => o.mesh && scene.remove(o.mesh)); objects = [];
+  clearTimeout(overTimer);
   $('endVideo').pause(); show('endVideo', false);
   ship.visible = true; ship.position.set(0, 1.8, 0); ship.rotation.set(0, 0, 0);
   stop('engine'); stopBed(); buildTrench(); setScore(0);
@@ -217,6 +218,8 @@ function finish(won) {
   $('result').textContent = won ? 'Death Star destroyed!' : 'Ship destroyed';
   $('final').textContent = 'Score ' + score;
   show('over', true); show('hud', false); show('end', false); show('target', false);
+  clearTimeout(overTimer);
+  overTimer = setTimeout(toMenu, 30000);
   playMusic(won ? 'medal' : 'score');
 }
 
