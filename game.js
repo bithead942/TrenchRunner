@@ -49,7 +49,11 @@ function chime(freq, dur = 0.15, type = 'sine') {
 }
 
 // ---------- Scene ----------
-const LEVELS = { easy: { time: 30, speed: 50, react: 1.3, double: 0 }, medium: { time: 120, speed: 75, react: 1.05, double: 0.4 }, hard: { time: 240, speed: 105, react: 0.85, double: 0.6 } };
+const LEVELS = {
+  easy: { time: 30, speed: 50, react: 1.3, double: 0, crystals: { blue: 58, green: 3 } },
+  medium: { time: 120, speed: 75, react: 1.05, double: 0.4, crystals: { blue: 310, green: 18 } },
+  hard: { time: 240, speed: 105, react: 0.85, double: 0.6, crystals: { blue: 780, green: 44 } }
+};
 const LANES = [-4, 0, 4];
 const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true });
 renderer.setSize(1920, 1080, false);
@@ -196,6 +200,28 @@ function buildCourse() {
     }
     // Risky green: just ahead of an obstacle, with time left to swipe away
     if (Math.random() < 0.07 * 1.1 && gap > 0) objects.push({ hit: hit - 0.45, lane: blocked[0], gem: 'green' });
+  }
+
+  // Normalize crystal totals so the max score is identical every run
+  const target = level.crystals;
+  const rowHits = [...new Set(objects.filter(o => !o.gem).map(o => o.hit))].sort((a, b) => a - b);
+  const slots = [];
+  for (let i = 0; i < rowHits.length - 1; i++) {
+    const m = (rowHits[i] + rowHits[i + 1]) / 2;
+    if (m > 0.5 && m < level.time - 0.5) slots.push(m);
+  }
+  for (const type of ['blue', 'green']) {
+    let have = objects.filter(o => o.gem === type).length;
+    while (have > target[type]) {
+      const pos = [];
+      objects.forEach((o, i) => { if (o.gem === type) pos.push(i); });
+      objects.splice(pos[(Math.random() * pos.length) | 0], 1);
+      have--;
+    }
+    while (have < target[type]) {
+      objects.push({ hit: (slots.length ? pick(slots) : rand(1, level.time - 1)) + rand(-0.1, 0.1), lane: (Math.random() * 3) | 0, gem: type });
+      have++;
+    }
   }
 }
 
