@@ -167,7 +167,7 @@ function buildCourse() {
   for (let hit = 2.6; hit < level.time - 0.8; hit += level.react * rand(1, 1.35)) {
     if (!bag.length) bag = [0, 1, 2].sort(() => Math.random() - 0.5);
     const blocked = [bag.pop()];
-    if (Math.random() < 0.4) blocked.push(pick([0, 1, 2].filter(l => l !== blocked[0])));
+    if (levelName !== 'easy' && Math.random() < 0.4) blocked.push(pick([0, 1, 2].filter(l => l !== blocked[0])));
     blocked.forEach(l => objects.push({ hit, lane: l }));
     // Blue trail or a green crystal midway between rows
     const mid = hit + level.react / 2, l = pick([0, 1, 2]);
