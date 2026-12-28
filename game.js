@@ -17,17 +17,21 @@ for (const kind of ['music', 'sfx'])
     const a = sounds[name] = new Audio('audio/' + file);
     a.loop = kind === 'music' || name === 'engine';
     a.kind = kind;
+    a.name = name;
   }
-const vol = store('volume', { music: 0.6, sfx: 0.8, muted: false });
-let music = null;
+const vol = store('volume', { level: 0.7, muted: false });
+if (vol.level === undefined) vol.level = vol.music ?? 0.7;
+let music = null, bed = null;
 function applyVolume() {
-  for (const a of Object.values(sounds)) { a.volume = vol[a.kind]; a.muted = vol.muted; }
+  for (const a of Object.values(sounds)) { a.volume = vol.level * (a.name === 'medley' ? 0.5 : 1); a.muted = vol.muted; }
   $('mute').textContent = vol.muted ? 'Unmute' : 'Mute';
   save('volume', vol);
 }
 function play(name) { const a = sounds[name]; a.currentTime = 0; a.play().catch(() => {}); }
 function stop(name) { sounds[name].pause(); }
 function playMusic(name) { if (music === name) return; if (music) stop(music); music = name; play(name); }
+function playBed(name) { if (bed === name) return; if (bed) stop(bed); bed = name; play(name); }
+function stopBed() { if (bed) { stop(bed); bed = null; } }
 
 // ---------- Scene ----------
 const LEVELS = { easy: { time: 30, speed: 50, react: 1.3 }, medium: { time: 120, speed: 75, react: 1.05 }, hard: { time: 240, speed: 105, react: 0.85 } };
@@ -176,11 +180,12 @@ function setScore(n) { score = n; $('score').textContent = n; }
 function reset(next) {
   state = next; clock = t = 0; lastCount = 0; warned = false; lane = 1;
   objects.forEach(o => o.mesh && scene.remove(o.mesh)); objects = [];
-  finale.visible = false; debris.visible = false; $('flash').style.opacity = 0;
+  $('endVideo').pause(); show('endVideo', false);
   ship.visible = true; ship.position.set(0, 1.8, 0); ship.rotation.set(0, 0, 0);
-  stop('engine'); buildTrench(); setScore(0);
+  stop('engine'); stopBed(); buildTrench(); setScore(0);
   for (const id of ['menu', 'over', 'target', 'count']) show(id, id === 'menu' && next === 'menu');
   show('hud', next === 'countdown'); show('end', next === 'countdown');
+  show('mute', next === 'menu');
 }
 function toMenu() {
   reset('menu'); playMusic('menu');
@@ -196,57 +201,30 @@ function start(name) {
   if (music) { stop(music); music = null; }
 }
 function finish(won) {
-  state = 'over'; stop('engine');
+  state = 'over'; stop('engine'); stopBed();
+  $('endVideo').pause(); show('endVideo', false);
   if (score > store('best-' + levelName, 0)) save('best-' + levelName, score);
-  $('result').textContent = won ? 'Fortress destroyed!' : 'Ship destroyed';
+  $('result').textContent = won ? 'Death Star destroyed!' : 'Ship destroyed';
   $('final').textContent = 'Score ' + score;
   show('over', true); show('hud', false); show('end', false); show('target', false);
   playMusic('score');
 }
 
-// ---------- Finale ----------
-const finale = new THREE.Group();
-mesh(new THREE.TorusGeometry(2.2, 0.5, 8, 24), warn, 1, 1, 1, 0, 0, 0, finale).rotation.x = Math.PI / 2;
-mesh(cylGeo, glow(0xffe08a), 3.5, 0.2, 3.5, 0, 0, 0, finale);
-const bolts = [-1, 1].map(s => mesh(boxGeo, glow(0xff66aa), 0.3, 0.3, 4, s, 0, 0, finale));
-scene.add(finale);
-const debris = new THREE.Group();
-for (let i = 0; i < 220; i++) {
-  const m = mesh(boxGeo, glow(pick([0xffffff, 0xffd23d, 0xff7a1a, 0xff3020])), 1, 1, 1, 0, 0, 0, debris);
-  m.userData.v = new THREE.Vector3(rand(-1, 1), rand(-0.3, 1), rand(-1, 1)).multiplyScalar(rand(10, 45));
-}
-scene.add(debris);
-let boom = false, fired = false;
-function startFinale() {
-  state = 'finale'; clock = 0; boom = fired = false;
+// ---------- Finale video ----------
+const endVideo = $('endVideo');
+endVideo.addEventListener('ended', () => { if (state === 'video') finish(true); });
+function startVideo() {
+  state = 'video'; clock = 0;
   objects.forEach(o => o.mesh && scene.remove(o.mesh)); objects = [];
-  show('hud', false); show('end', false); show('target', false);
-  finale.visible = true; finale.position.set(0, 1, -110);
-  bolts.forEach(b => b.visible = false);
+  show('hud', false); show('end', false); show('target', false); show('count', false);
+  endVideo.currentTime = 0;
+  show('endVideo', true);
+  endVideo.play().catch(() => finish(true));
   playMusic('finale');
 }
-function runFinale(dt) {
-  clock += dt;
-  if (clock < 2) finale.position.z = -110 + clock * 40;
-  ship.position.x *= 0.92;
-  if (clock > 1) {
-    if (!fired) { fired = true; play('fire'); }
-    bolts.forEach(b => {
-      b.visible = clock < 2;
-      const p = Math.min(1, clock - 1);
-      b.position.z = (ship.position.z - finale.position.z) * (1 - p);
-    });
-  }
-  if (clock > 2.1) { ship.position.y += dt * 12; ship.position.z -= dt * 12; ship.rotation.x = 0.5; }
-  if (clock > 3) {
-    if (!boom) {
-      boom = true; play('explosion'); debris.visible = true;
-      debris.children.forEach(m => m.position.set(rand(-8, 8), rand(0, 5), rand(-80, -20)));
-    }
-    debris.children.forEach(m => m.position.addScaledVector(m.userData.v, dt));
-    $('flash').style.opacity = Math.max(0, 1 - (clock - 3) / 1.5);
-  }
-  if (clock > 6) { $('flash').style.opacity = 0; finish(true); }
+function skipVideo() {
+  if (state !== 'video') return;
+  endVideo.pause(); finish(true);
 }
 
 // ---------- Targeting display ----------
@@ -277,7 +255,7 @@ function move(dir) {
 let touch = null;
 $('stage').addEventListener('pointerdown', e => {
   if (e.target.closest('button,input')) return;
-  if (state === 'finale') return finish(true);
+  if (state === 'video') return skipVideo();
   touch = { id: e.pointerId, x: e.clientX, done: false };
 });
 addEventListener('pointermove', e => {
@@ -291,7 +269,10 @@ addEventListener('pointerup', e => {
   touch = null;
 });
 addEventListener('pointercancel', () => touch = null);
-addEventListener('keydown', e => { if (e.key === 'ArrowLeft') move(-1); if (e.key === 'ArrowRight') move(1); });
+addEventListener('keydown', e => {
+  if (state === 'video') return skipVideo();
+  if (e.key === 'ArrowLeft') move(-1); if (e.key === 'ArrowRight') move(1);
+});
 addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('wheel', e => e.preventDefault(), { passive: false });
 
@@ -309,10 +290,8 @@ $('replay').onclick = () => start(levelName);
 $('back').onclick = toMenu;
 $('exit').onclick = () => window.close();
 $('mute').onclick = () => { vol.muted = !vol.muted; applyVolume(); };
-for (const kind of ['music', 'sfx']) {
-  $(kind + 'Vol').value = vol[kind];
-  $(kind + 'Vol').oninput = e => { vol[kind] = +e.target.value; applyVolume(); };
-}
+$('volume').value = vol.level;
+$('volume').oninput = e => { vol.level = +e.target.value; applyVolume(); };
 
 // ---------- Main loop ----------
 function step(dt) {
@@ -330,7 +309,7 @@ function step(dt) {
     const n = 3 - Math.floor(clock);
     $('count').textContent = n > 0 ? n : 'GO!';
     if (n > 0 && n !== lastCount) { lastCount = n; play('countdown'); }
-    if (clock > 3.6) { state = 'play'; show('count', false); playMusic(levelName); play('engine'); }
+    if (clock > 3.6) { state = 'play'; show('count', false); playMusic(levelName); playBed('medley'); play('engine'); }
   } else if (state === 'play') {
     t += dt;
     const left = level.time - t;
@@ -359,8 +338,8 @@ function step(dt) {
       if (!warned) { warned = true; show('target', true); play('alert'); playMusic('final10'); $('fill').style.background = '#ffb52e'; }
       drawTarget(Math.max(0, left));
     }
-    if (left <= 0) startFinale();
-  } else if (state === 'finale') runFinale(dt);
+    if (left <= 0) startVideo();
+  }
 
   camera.position.set(ship.position.x * 0.5, 5.8, 11);
   camera.lookAt(ship.position.x * 0.3, 3.2, -20);
