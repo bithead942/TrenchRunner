@@ -217,7 +217,7 @@ function finish(won) {
   $('result').textContent = won ? 'Death Star destroyed!' : 'Ship destroyed';
   $('final').textContent = 'Score ' + score;
   show('over', true); show('hud', false); show('end', false); show('target', false);
-  playMusic('score');
+  playMusic(won ? 'medal' : 'score');
 }
 
 // ---------- Finale video ----------
