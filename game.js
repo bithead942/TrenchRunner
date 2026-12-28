@@ -152,9 +152,9 @@ function obstacle(l) {
   const g = new THREE.Group(), x = LANES[l];
   const type = pick(['pipes', 'barrier', l === 1 ? 'crane' : 'girder']);
   if (type === 'pipes') {
-    for (const dx of [-1, 0, 1]) {
-      mesh(cylGeo, metal, 1, 6.2, 1, dx, 3.1, 0, g);
-      mesh(cylGeo, warn, 1.1, 0.35, 1.1, dx, 6.0, 0, g);
+    for (const dx of [-1.4, 0, 1.4]) {
+      mesh(cylGeo, metal, 1, 4, 1, dx, 2, 0, g);
+      mesh(cylGeo, warn, 1.1, 0.35, 1.1, dx, 3.9, 0, g);
     }
   } else if (type === 'barrier') {
     mesh(boxGeo, barrier, 3, 6, 0.3, 0, 3, 0, g);
