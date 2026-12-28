@@ -102,20 +102,27 @@ const lasers = [];
 for (let i = 0; i < 10; i++)
   lasers.push(mesh(boxGeo, glow(i % 2 ? 0x4dff66 : 0xff4040), 0.25, 0.25, 7, rand(-8, 8), rand(12, 26), rand(-280, 0)));
 
-// Ship: arrowhead hull, stepped wings, four engines in stacked pairs
+// Ship: X-wing style — central fuselage, canopy, four wings in X formation, twin engines
 const ship = new THREE.Group();
 const hull = lambert(0xd9dde3), dark = lambert(0x4a505a);
-const nose = mesh(new THREE.ConeGeometry(0.6, 3.4, 4), hull, 1.2, 1, 0.7, 0, 0, -1.2, ship);
+const nose = mesh(new THREE.ConeGeometry(0.5, 3, 8), hull, 1, 1.3, 1, 0, 0, -2.1, ship);
 nose.rotation.x = -Math.PI / 2;
-mesh(boxGeo, hull, 1.1, 0.6, 1.4, 0, 0, 1, ship);
-mesh(boxGeo, glow(0x24334a), 0.5, 0.25, 0.8, 0, 0.42, 0.3, ship);
+const body = mesh(cylGeo, hull, 1.1, 3.2, 1.1, 0, 0, 0.2, ship);
+body.rotation.x = Math.PI / 2;
+mesh(boxGeo, dark, 0.9, 0.5, 1.6, 0, -0.1, 1.4, ship);
+mesh(new THREE.SphereGeometry(0.45, 12, 8), glow(0x24334a), 0.9, 0.7, 1.6, 0, 0.5, -0.5, ship);
 for (const s of [-1, 1]) {
-  mesh(boxGeo, hull, 0.8, 0.15, 1.6, s * 0.9, 0, 0.9, ship);
-  mesh(boxGeo, dark, 0.5, 0.12, 0.9, s * 1.5, 0, 1.3, ship);
-  for (const y of [-0.35, 0.35]) {
-    mesh(cylGeo, dark, 0.5, 1.3, 0.5, s * 0.85, y, 1.3, ship).rotation.x = Math.PI / 2;
-    mesh(new THREE.SphereGeometry(0.19, 10, 8), glow(0xff4f8b), 1, 1, 1, s * 0.85, y, 2, ship);
+  for (const d of [-1, 1]) {
+    const w = new THREE.Group();
+    w.position.set(s * 0.6, d * 0.3, 0.5);
+    mesh(boxGeo, hull, 2.6, 0.09, 0.9, s * 1.3, 0, 0, w);
+    mesh(boxGeo, dark, 0.5, 0.12, 0.95, s * 2.55, 0, 0, w);
+    w.rotation.z = s * d * 0.65;
+    ship.add(w);
   }
+  const e = mesh(cylGeo, dark, 0.55, 1.5, 0.55, s * 0.55, 0, 2.1, ship);
+  e.rotation.x = Math.PI / 2;
+  mesh(new THREE.SphereGeometry(0.2, 10, 8), glow(0xff4f8b), 1, 1, 1, s * 0.55, 0, 2.9, ship);
 }
 scene.add(ship);
 
