@@ -117,7 +117,7 @@ for (const s of [-1, 1]) {
     w.position.set(s * 0.6, d * 0.3, 0.5);
     mesh(boxGeo, hull, 2.6, 0.09, 0.9, s * 1.3, 0, 0, w);
     mesh(boxGeo, dark, 0.5, 0.12, 0.95, s * 2.55, 0, 0, w);
-    w.rotation.z = s * d * 0.44;
+    w.rotation.z = s * d * 0.35;
     ship.add(w);
   }
   for (const y of [-0.35, 0.35]) {
