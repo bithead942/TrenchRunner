@@ -153,20 +153,20 @@ function obstacle(l) {
   const type = pick(['pipes', 'barrier', l === 1 ? 'crane' : 'girder']);
   if (type === 'pipes') {
     for (const dx of [-1, 0, 1]) {
-      mesh(cylGeo, metal, 1, 3.5, 1, dx, 1.75, 0, g);
-      mesh(cylGeo, warn, 1.1, 0.35, 1.1, dx, 3.4, 0, g);
+      mesh(cylGeo, metal, 1, 9.2, 1, dx, 4.6, 0, g);
+      mesh(cylGeo, warn, 1.1, 0.35, 1.1, dx, 9.0, 0, g);
     }
   } else if (type === 'barrier') {
-    mesh(boxGeo, barrier, 3, 3, 0.3, 0, 1.6, 0, g);
-    for (const dx of [-1.6, 1.6]) mesh(boxGeo, warn, 0.3, 3.6, 0.6, dx, 1.8, 0, g);
+    mesh(boxGeo, barrier, 3, 9, 0.3, 0, 4.5, 0, g);
+    for (const dx of [-1.6, 1.6]) mesh(boxGeo, warn, 0.3, 9.6, 0.6, dx, 4.8, 0, g);
   } else if (type === 'crane') {
     mesh(boxGeo, metal, 0.5, 14, 0.5, 0, 10, 0, g);
     mesh(boxGeo, warn, 3, 1.8, 1.4, 0, 2, 0, g);
     mesh(boxGeo, red, 3.1, 0.3, 1.5, 0, 2, 0, g);
   } else {
-    const s = Math.sign(x);
-    mesh(boxGeo, warn, 6.5, 1.3, 1.3, s * 1.7, 1.9, 0, g);
-    for (let i = 0; i < 4; i++) mesh(boxGeo, red, 0.4, 1.4, 1.4, s * (i * 1.4 - 1), 1.9, 0, g);
+    for (const dx of [-2.4, 2.4]) mesh(boxGeo, warn, 0.5, 9, 0.5, dx, 4.5, 0, g);
+    mesh(boxGeo, warn, 5.3, 1.1, 1.1, 0, 8.6, 0, g);
+    for (let i = 0; i < 4; i++) mesh(boxGeo, red, 0.4, 1.2, 1.2, -1.8 + i * 1.2, 8.6, 0, g);
   }
   g.position.x = x; return g;
 }
