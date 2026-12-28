@@ -50,7 +50,7 @@ function chime(freq, dur = 0.15, type = 'sine') {
 const LEVELS = {
   easy: { time: 30, speed: 30, react: 1.3, double: 0, crystals: { blue: 58, green: 3 } },
   medium: { time: 120, speed: 45, react: 1.05, double: 0.3, crystals: { blue: 310, green: 18 } },
-  hard: { time: 240, speed: 60, react: 0.85, double: 0.6, crystals: { blue: 780, green: 44 } }
+  hard: { time: 180, speed: 60, react: 0.85, double: 0.6, crystals: { blue: 580, green: 33 } }
 };
 const LANES = [-4, 0, 4];
 const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true });
@@ -242,7 +242,7 @@ function toMenu() {
   reset('menu'); playMusic('menu');
   for (const b of document.querySelectorAll('[data-level]')) {
     const name = b.dataset.level;
-    b.querySelector('small').textContent = { easy: '30 seconds', medium: '2 minutes', hard: '4 minutes' }[name];
+    b.querySelector('small').textContent = { easy: '30 seconds', medium: '2 minutes', hard: '3 minutes' }[name];
   }
 }
 function start(name) {
