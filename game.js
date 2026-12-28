@@ -302,11 +302,12 @@ function drawTarget(left) {
 }
 
 // ---------- Input ----------
-function move(dir) {
+function moveTo(n) {
   if (state !== 'play' && state !== 'countdown') return;
-  const next = Math.max(0, Math.min(2, lane + dir));
+  const next = Math.max(0, Math.min(2, n));
   if (next !== lane) { lane = next; play('lane'); }
 }
+function move(dir) { moveTo(lane + dir); }
 let touch = null;
 $('stage').addEventListener('pointerdown', e => {
   if (e.pointerType === 'mouse') return;
@@ -321,7 +322,7 @@ addEventListener('pointermove', e => {
 });
 addEventListener('pointerup', e => {
   if (!touch || e.pointerId !== touch.id) return;
-  if (!touch.done) move(e.clientX < innerWidth / 2 ? -1 : 1);
+  if (!touch.done) moveTo(Math.floor(e.clientX / innerWidth * 3));
   touch = null;
 });
 addEventListener('pointercancel', () => touch = null);
@@ -341,7 +342,7 @@ addEventListener('mousemove', e => {
 });
 addEventListener('mouseup', e => {
   if (!mouseDown) return;
-  if (!mouseDown.done) move(e.clientX < innerWidth / 2 ? -1 : 1);
+  if (!mouseDown.done) moveTo(Math.floor(e.clientX / innerWidth * 3));
   mouseDown = null;
 });
 addEventListener('keydown', e => {
@@ -349,17 +350,7 @@ addEventListener('keydown', e => {
   if (e.key === 'ArrowLeft') move(-1); if (e.key === 'ArrowRight') move(1);
 });
 addEventListener('contextmenu', e => e.preventDefault());
-// Trackpad horizontal swipes arrive as wheel events; accumulate deltaX into lane changes
-let wheelAcc = 0, wheelTimer, wheelCooldown = 0;
-addEventListener('wheel', e => {
-  e.preventDefault();
-  if (state !== 'play' && state !== 'countdown') { wheelAcc = 0; return; }
-  if (performance.now() < wheelCooldown) { wheelAcc = 0; return; }
-  wheelAcc += e.deltaX;
-  clearTimeout(wheelTimer);
-  wheelTimer = setTimeout(() => wheelAcc = 0, 400);
-  if (Math.abs(wheelAcc) > 100) { move(Math.sign(wheelAcc)); wheelAcc = 0; wheelCooldown = performance.now() + 700; }
-}, { passive: false });
+addEventListener('wheel', e => e.preventDefault(), { passive: false });
 
 let holdTimer;
 const release = () => { clearTimeout(holdTimer); $('end').style.background = ''; $('end').style.transition = ''; };
