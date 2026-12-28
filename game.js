@@ -230,6 +230,7 @@ function startVideo() {
   endVideo.currentTime = 0;
   show('endVideo', true);
   endVideo.play().catch(() => finish(true));
+  stopBed();
   playMusic('finale');
 }
 function skipVideo() {
