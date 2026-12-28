@@ -357,8 +357,8 @@ addEventListener('wheel', e => {
   if (performance.now() < wheelCooldown) { wheelAcc = 0; return; }
   wheelAcc += e.deltaX;
   clearTimeout(wheelTimer);
-  wheelTimer = setTimeout(() => wheelAcc = 0, 300);
-  if (Math.abs(wheelAcc) > 100) { move(Math.sign(wheelAcc)); wheelAcc = 0; wheelCooldown = performance.now() + 400; }
+  wheelTimer = setTimeout(() => wheelAcc = 0, 400);
+  if (Math.abs(wheelAcc) > 100) { move(Math.sign(wheelAcc)); wheelAcc = 0; wheelCooldown = performance.now() + 700; }
 }, { passive: false });
 
 let holdTimer;
