@@ -33,6 +33,21 @@ function playMusic(name) { if (music === name) return; if (music) stop(music); m
 function playBed(name) { if (bed === name) return; if (bed) stop(bed); bed = name; play(name); }
 function stopBed() { if (bed) { stop(bed); bed = null; } }
 
+// Crystal chimes (synthesized; missing sfx files stay silent)
+let actx = null;
+function chime(freq, dur = 0.15, type = 'sine') {
+  if (vol.muted) return;
+  actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+  if (actx.state === 'suspended') actx.resume();
+  const t0 = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(0.22 * vol.level, t0 + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g).connect(actx.destination);
+  o.start(t0); o.stop(t0 + dur + 0.05);
+}
+
 // ---------- Scene ----------
 const LEVELS = { easy: { time: 30, speed: 50, react: 1.3, double: 0 }, medium: { time: 120, speed: 75, react: 1.05, double: 0.4 }, hard: { time: 240, speed: 105, react: 0.85, double: 0.6 } };
 const LANES = [-4, 0, 4];
@@ -342,6 +357,7 @@ function step(dt) {
         if (!o.gem) { ship.visible = false; play('crash'); $('flash').style.opacity = 0.6;
           setTimeout(() => $('flash').style.opacity = 0, 150); finish(false); return; }
         setScore(score + (o.gem === 'green' ? 10 : 1)); play(o.gem);
+        if (o.gem === 'blue') chime(880); else chime(1318.5, 0.28, 'triangle');
         $('score').classList.add('pop'); setTimeout(() => $('score').classList.remove('pop'), 150);
       } else if (z < 8) continue;
       scene.remove(o.mesh); o.done = true;
