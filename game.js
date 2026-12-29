@@ -31,6 +31,7 @@ function stop(name) { if (sounds[name]) sounds[name].pause(); }
 function playMusic(name) { if (music === name) return; if (music) stop(music); music = name; play(name); }
 function playBed(name) { if (bed === name) return; if (bed) stop(bed); bed = name; play(name); }
 function stopBed() { if (bed) { stop(bed); bed = null; } }
+function stopAll() { for (const a of Object.values(sounds)) a.pause(); music = bed = null; }
 
 // Crystal chimes (synthesized; missing sfx files stay silent)
 let actx = null;
@@ -249,7 +250,7 @@ function start(name) {
   levelName = name; level = LEVELS[name];
   reset('countdown'); buildCourse(); show('count', true);
   $('fill').style.width = $('ship').style.left = '0%'; $('fill').style.background = '#7fd4ff';
-  if (music) stop(music);
+  stopAll();
   music = levelName; play(levelName);
 }
 function finish(won) {
