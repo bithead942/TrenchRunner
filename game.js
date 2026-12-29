@@ -240,7 +240,7 @@ function reset(next) {
   show('hud', next === 'countdown'); show('end', next === 'countdown');
 }
 function toMenu() {
-  reset('menu'); playMusic('menu');
+  reset('menu'); stopAll(); playMusic('menu');
   for (const b of document.querySelectorAll('[data-level]')) {
     const name = b.dataset.level;
     b.querySelector('small').textContent = { easy: '30 seconds', medium: '2 minutes', hard: '3 minutes' }[name];
