@@ -252,40 +252,130 @@ function anisotropic(shader) {
 }
 const brushed = material => { material.onBeforeCompile = anisotropic; return material; };
 
-// Ship: T-65B X-wing — sleek fuselage, canopy, chin intakes, swept X wings with tip cannons, four engines
+// ----------Ship-----------
+// Ship: T-65B X-wing (Trench Run rear silhouette & recessed hexagonal tail)
 const ship = new THREE.Group();
-const hull = brushed(lambert(0xe4e8ee)), dark = brushed(lambert(0x6a7078)), accent = brushed(lambert(0x9aa0a8));
-const nose = mesh(new THREE.CylinderGeometry(0.45, 0.55, 1.8, 8), hull, 1, 1.2, 1, 0, 0, -2.5, ship);
-nose.rotation.x = -Math.PI / 2;
-const body = mesh(cylGeo, hull, 1.0, 3.4, 1.0, 0, 0, 0.1, ship);
-body.rotation.x = Math.PI / 2;
-mesh(boxGeo, dark, 0.8, 0.45, 1.5, 0, -0.05, 1.55, ship);
-mesh(boxGeo, accent, 0.28, 0.05, 2.4, 0, -0.5, 0.1, ship);
-for (const s of [-1, 1]) mesh(boxGeo, dark, 0.45, 0.26, 1.1, s * 0.4, -0.36, -1.5, ship);
-const canopy = mesh(new THREE.SphereGeometry(0.4, 14, 10), glow(0x24334a), 0.85, 0.7, 1.5, 0, 0.45, -0.75, ship);
+
+// Materials
+const hull = brushed(lambert(0xe2e5e9));
+const dark = brushed(lambert(0x4a5058));
+const accent = brushed(lambert(0x888e96));
+const redStripe = brushed(lambert(0xb8292f));
+const droidBlue = brushed(lambert(0x28569c));
+
+// 1. Hexagonal Wedge Fuselage (Flat top/bottom, angled side bevels)
+const noseTip = mesh(new THREE.CylinderGeometry(0.06, 0.22, 1.3, 6), dark, 1.0, 1.0, 1.0, 0, -0.06, -3.55, ship);
+noseTip.rotation.x = -Math.PI / 2;
+
+const noseFront = mesh(new THREE.CylinderGeometry(0.22, 0.50, 2.2, 6), hull, 1.15, 1.0, 0.85, 0, -0.02, -1.85, ship);
+noseFront.rotation.x = -Math.PI / 2;
+
+// Nose red stripes & side cheeks
 for (const s of [-1, 1]) {
-  for (const d of [-1, 1]) {
+  mesh(boxGeo, redStripe, 0.05, 0.14, 1.8, s * 0.42, -0.02, -1.8, ship);
+  mesh(boxGeo, accent, 0.14, 0.20, 1.5, s * 0.46, -0.14, -1.3, ship);
+}
+
+// Main Hexagonal Body (No protruding black box!)
+const body = mesh(new THREE.CylinderGeometry(0.50, 0.56, 2.55, 6), hull, 1.18, 1.0, 0.88, 0, 0, 0.48, ship);
+body.rotation.x = -Math.PI / 2;
+
+// 2. Recessed Hexagonal Tail Bay (Grey interior inset inside the white hull)
+// Outer beveled hull collar
+const tailRim = mesh(new THREE.CylinderGeometry(0.56, 0.52, 0.22, 6), hull, 1.18, 1.0, 0.88, 0, 0, 1.86, ship);
+tailRim.rotation.x = -Math.PI / 2;
+
+// Recessed grey inner bulkhead & mechanical core (widened for thinner white bevel)
+const tailRecess = mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.24, 6), accent, 1.18, 1.0, 0.88, 0, 0, 1.84, ship);
+tailRecess.rotation.x = -Math.PI / 2;
+
+const tailCore = mesh(new THREE.CylinderGeometry(0.35, 0.39, 0.26, 6), dark, 1.05, 1.0, 0.95, 0, -0.02, 1.85, ship);
+tailCore.rotation.x = -Math.PI / 2;
+
+// Subtle dark horizontal vents/panel framing on the rear hull
+mesh(boxGeo, dark, 0.52, 0.06, 0.35, 0, 0.43, 1.72, ship);
+mesh(boxGeo, dark, 0.52, 0.06, 0.35, 0, -0.43, 1.72, ship);
+
+// 3. Angular Cockpit Canopy & R2 Astromech Droid
+const canopy = mesh(new THREE.CylinderGeometry(0.24, 0.42, 1.35, 6), glow(0x1b2838), 0.95, 1.0, 0.75, 0, 0.44, -0.45, ship);
+canopy.rotation.x = -Math.PI / 2;
+mesh(boxGeo, hull, 0.46, 0.07, 0.08, 0, 0.60, -0.55, ship);
+
+// R2-D2 Astromech Droid socket behind canopy
+mesh(new THREE.CylinderGeometry(0.21, 0.21, 0.14, 12), dark, 1, 1, 1, 0, 0.44, 0.55, ship);
+mesh(new THREE.SphereGeometry(0.19, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), hull, 1, 1, 1, 0, 0.50, 0.55, ship);
+mesh(new THREE.CylinderGeometry(0.13, 0.17, 0.08, 12), droidBlue, 1, 1, 1, 0, 0.61, 0.55, ship);
+
+// 4. S-Foil Wings, Root Engines & Wingtip KX9 Laser Cannons
+for (const s of [-1, 1]) {     // Left (-1) / Right (+1)
+  for (const d of [-1, 1]) {   // Bottom (-1) / Top (+1)
     const w = new THREE.Group();
-    w.position.set(s * 0.55, d * 0.28, 0.4);
-    mesh(boxGeo, hull, 2.4, 0.1, 1.1, s * 1.2, 0, 0.1, w);
-    mesh(boxGeo, accent, 2.2, 0.05, 0.75, s * 1.25, -0.03, 0.5, w);
-    mesh(boxGeo, dark, 0.32, 0.32, 0.5, s * 2.4, 0, -0.15, w);
-    const gun = mesh(cylGeo, dark, 0.13, 1.5, 0.13, s * 2.4, 0, -0.5, w);
-    gun.rotation.x = Math.PI / 2;
-    w.rotation.order = 'YXZ';
-    w.rotation.y = -s * 0.38;
-    w.rotation.z = s * d * 0.35;
+    // Pivot tight against the angled side of the hexagonal fuselage
+    w.position.set(s * 0.40, d * 0.15, 0.95);
+
+    // Main swept wing foil
+    const mainWing = mesh(boxGeo, hull, 3.1, 0.08, 1.15, s * 1.55, 0, 0.05, w);
+    mainWing.rotation.y = -s * 0.14;
+
+    // Trailing flap & mechanical detail
+    const flap = mesh(boxGeo, accent, 2.7, 0.05, 0.45, s * 1.45, 0, 0.65, w);
+    flap.rotation.y = -s * 0.14;
+
+    // Red Five wing stripes (top wings)
+    if (d === 1) {
+      mesh(boxGeo, redStripe, 0.55, 0.09, 0.95, s * 1.85, 0, 0.05, w);
+      mesh(boxGeo, redStripe, 0.12, 0.09, 0.85, s * 1.25, 0, 0.05, w);
+    }
+
+    // Engine Nacelle tucked tightly into the diagonal fuselage corner
+    const engX = s * 0.42;
+    const engY = d * 0.20;
+    const engBody = mesh(cylGeo, hull, 0.34, 1.55, 0.34, engX, engY, -0.05, w);
+    engBody.rotation.x = Math.PI / 2;
+
+    // Flush dark intake cowling & inner turbine face
+    const intakeLip = mesh(cylGeo, dark, 0.36, 0.14, 0.36, engX, engY, -0.82, w);
+    intakeLip.rotation.x = Math.PI / 2;
+    const intakeCore = mesh(cylGeo, accent, 0.24, 0.16, 0.24, engX, engY, -0.83, w);
+    intakeCore.rotation.x = Math.PI / 2;
+
+    // Rear exhaust nozzle & bright pink-white ion core
+    const nozzle = mesh(cylGeo, dark, 0.25, 0.45, 0.25, engX, engY, 0.85, w);
+    nozzle.rotation.x = Math.PI / 2;
+
+    mesh(new THREE.SphereGeometry(0.18, 10, 8), glow(0xff99b8), 1, 1, 1, engX, engY, 1.08, w);
+
+    const spr = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: bloomTex,
+      color: 0xff3b6b,
+      transparent: true,
+      opacity: 0.95,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    }));
+    spr.position.set(engX, engY, 1.2);
+    spr.scale.set(1.6, 1.6, 1);
+    w.add(spr);
+    engineGlows.push(spr);
+
+    // Wingtip Laser Cannon Housing & Long Barrel
+    const tipX = s * 3.05;
+    mesh(boxGeo, hull, 0.24, 0.22, 0.85, tipX, 0, 0.22, w);
+    mesh(boxGeo, redStripe, 0.25, 0.1, 0.35, tipX, 0, 0.35, w);
+
+    const barrelBase = mesh(cylGeo, dark, 0.08, 1.1, 0.08, tipX, 0, -0.65, w);
+    barrelBase.rotation.x = Math.PI / 2;
+
+    const barrelTip = mesh(cylGeo, accent, 0.04, 1.3, 0.04, tipX, 0, -1.75, w);
+    barrelTip.rotation.x = Math.PI / 2;
+    mesh(boxGeo, dark, 0.12, 0.12, 0.22, tipX, 0, -2.35, w);
+
+    // Attack Position S-Foil angle
+    w.rotation.z = s * d * 0.24;
     ship.add(w);
   }
-  for (const y of [-0.4, 0.4]) {
-    const e = mesh(cylGeo, accent, 0.55, 1.5, 0.55, s * 0.7, y, 1.65, ship);
-    e.rotation.x = Math.PI / 2;
-    mesh(new THREE.TorusGeometry(0.3, 0.05, 8, 16), dark, 1, 1, 1, s * 0.7, y, 0.92, ship);
-    mesh(new THREE.SphereGeometry(0.2, 10, 8), glow(0x9fd8ff), 1, 1, 1, s * 0.7, y, 2.45, ship);
-    const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: bloomTex, color: 0x8ecbff, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }));
-    spr.position.set(s * 0.7, y, 2.6); spr.scale.set(1.7, 1.7, 1); ship.add(spr); engineGlows.push(spr);
-  }
 }
+
 ship.scale.setScalar(0.85);
 scene.add(ship);
 
