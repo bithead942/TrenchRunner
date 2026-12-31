@@ -54,7 +54,7 @@ const LEVELS = {
   hard: { time: 180, speed: 60, react: 0.85, double: 0.6, crystals: { blue: 580, green: 33 } }
 };
 const LANES = [-4, 0, 4];
-const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true });
+const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true, powerPreference: 'high-performance' });
 renderer.setSize(1920, 1080, false);
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0x02030a, 90, 280);
@@ -169,7 +169,7 @@ function greeble(group) {
   }
 }
 // Wall displacement: random height maps push a fine grid into stepped armour and grooves.
-const wallGeo = new THREE.PlaneGeometry(CHUNK, 18, 240, 108);
+const wallGeo = new THREE.PlaneGeometry(CHUNK, 18, 120, 54);
 function wallMaterial() {
   const c = document.createElement('canvas'); c.width = 1024; c.height = 512;
   const x = c.getContext('2d');
