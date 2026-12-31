@@ -254,7 +254,7 @@ const brushed = material => { material.onBeforeCompile = anisotropic; return mat
 
 // Ship: T-65B X-wing — sleek fuselage, canopy, chin intakes, swept X wings with tip cannons, four engines
 const ship = new THREE.Group();
-const hull = brushed(lambert(0xd9dde3)), dark = brushed(lambert(0x4a505a)), accent = brushed(lambert(0x8f959e));
+const hull = brushed(lambert(0xe4e8ee)), dark = brushed(lambert(0x6a7078)), accent = brushed(lambert(0x9aa0a8));
 const nose = mesh(new THREE.CylinderGeometry(0.45, 0.55, 1.8, 8), hull, 1, 1.2, 1, 0, 0, -2.5, ship);
 nose.rotation.x = -Math.PI / 2;
 const body = mesh(cylGeo, hull, 1.0, 3.4, 1.0, 0, 0, 0.1, ship);
@@ -267,8 +267,8 @@ for (const s of [-1, 1]) {
   for (const d of [-1, 1]) {
     const w = new THREE.Group();
     w.position.set(s * 0.55, d * 0.28, 0.4);
-    mesh(boxGeo, hull, 2.4, 0.1, 1.0, s * 1.2, 0, 0.1, w);
-    mesh(boxGeo, accent, 2.2, 0.05, 0.65, s * 1.25, -0.03, 0.5, w);
+    mesh(boxGeo, hull, 2.4, 0.1, 1.1, s * 1.2, 0, 0.1, w);
+    mesh(boxGeo, accent, 2.2, 0.05, 0.75, s * 1.25, -0.03, 0.5, w);
     mesh(boxGeo, dark, 0.32, 0.32, 0.5, s * 2.4, 0, -0.15, w);
     const gun = mesh(cylGeo, dark, 0.13, 1.5, 0.13, s * 2.4, 0, -0.5, w);
     gun.rotation.x = Math.PI / 2;
@@ -278,7 +278,7 @@ for (const s of [-1, 1]) {
     ship.add(w);
   }
   for (const y of [-0.4, 0.4]) {
-    const e = mesh(cylGeo, dark, 0.55, 1.5, 0.55, s * 0.7, y, 1.65, ship);
+    const e = mesh(cylGeo, accent, 0.55, 1.5, 0.55, s * 0.7, y, 1.65, ship);
     e.rotation.x = Math.PI / 2;
     mesh(new THREE.TorusGeometry(0.3, 0.05, 8, 16), dark, 1, 1, 1, s * 0.7, y, 0.92, ship);
     mesh(new THREE.SphereGeometry(0.2, 10, 8), glow(0x9fd8ff), 1, 1, 1, s * 0.7, y, 2.45, ship);
