@@ -57,7 +57,6 @@ const LANES = [-4, 0, 4];
 const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true });
 renderer.setSize(1920, 1080, false);
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x02030a);
 scene.fog = new THREE.Fog(0x02030a, 90, 280);
 const camera = new THREE.PerspectiveCamera(65, 16 / 9, 0.1, 1200);
 scene.add(new THREE.HemisphereLight(0xcdd8ee, 0x26262c, 0.9));
@@ -65,6 +64,34 @@ const sun = new THREE.DirectionalLight(0xffffff, 0.6); sun.position.set(-5, 10, 
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const pick = list => list[Math.random() * list.length | 0];
+
+// Nebula skybox: procedural equirectangular starfield, doubles as the environment map
+function nebulaTexture() {
+  const c = document.createElement('canvas'); c.width = 2048; c.height = 1024;
+  const x = c.getContext('2d');
+  x.fillStyle = '#02030a'; x.fillRect(0, 0, 2048, 1024);
+  for (let i = 0; i < 42; i++) {
+    const cx = rand(0, 2048), cy = rand(0, 1024), r = rand(90, 400), hue = pick([205, 250, 265, 285, 320]);
+    const g = x.createRadialGradient(cx, cy, 0, cx, cy, r);
+    g.addColorStop(0, `hsla(${hue},85%,${rand(22, 48)}%,${rand(0.05, 0.17)})`);
+    g.addColorStop(0.55, `hsla(${hue},85%,30%,${rand(0.02, 0.07)})`);
+    g.addColorStop(1, 'hsla(0,0%,0%,0)');
+    x.fillStyle = g; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill();
+  }
+  for (let i = 0; i < 1400; i++) {
+    const b = rand(0.25, 1);
+    x.fillStyle = `rgba(255,255,255,${b})`;
+    const s = b > 0.85 ? rand(1.5, 3) : rand(0.5, 1.4);
+    x.fillRect(rand(0, 2048), rand(0, 1024), s, s);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.mapping = THREE.EquirectangularReflectionMapping;
+  return t;
+}
+const nebTex = nebulaTexture();
+scene.background = nebTex;
+scene.environment = new THREE.PMREMGenerator(renderer).fromEquirectangular(nebTex).texture;
+
 const lambert = c => new THREE.MeshLambertMaterial({ color: c });
 const glow = c => new THREE.MeshBasicMaterial({ color: c });
 const boxGeo = new THREE.BoxGeometry(1, 1, 1);
