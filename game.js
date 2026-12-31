@@ -286,6 +286,7 @@ for (const s of [-1, 1]) {
     spr.position.set(s * 0.7, y, 2.6); spr.scale.set(1.7, 1.7, 1); ship.add(spr); engineGlows.push(spr);
   }
 }
+ship.scale.setScalar(0.85);
 scene.add(ship);
 
 // ---------- Course ----------
