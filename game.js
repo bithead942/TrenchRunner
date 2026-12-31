@@ -183,9 +183,11 @@ function wallMaterial() {
   }
   for (let i = 0; i < 5; i++) block(0, rand(20, 490), 1024, rand(8, 16), 0); // long trenches
   const map = new THREE.CanvasTexture(c);
-  return new THREE.MeshPhongMaterial({
+  // Subsurface-scattering look: physical material with a warm sheen fuzzing the panel edges
+  return new THREE.MeshPhysicalMaterial({
     color: 0xa4aab5, map, displacementMap: map, displacementScale: 0.6,
-    bumpMap: map, bumpScale: 0.05, flatShading: true, shininess: 8, specular: 0x222222
+    bumpMap: map, bumpScale: 0.05, flatShading: true, roughness: 0.85,
+    sheen: 0.8, sheenRoughness: 0.55, sheenColor: new THREE.Color(0xff9a5e)
   });
 }
 const wallMats = [wallMaterial(), wallMaterial(), wallMaterial()];
