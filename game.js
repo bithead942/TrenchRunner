@@ -215,6 +215,18 @@ const lasers = [];
 for (let i = 0; i < 10; i++)
   lasers.push(mesh(boxGeo, glow(i % 2 ? 0x4dff66 : 0xff4040), 0.25, 0.25, 7, rand(-8, 8), rand(12, 26), rand(-280, 0)));
 
+// Engine bloom: soft additive glow sprites at each exhaust
+function radialTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const x = c.getContext('2d');
+  const g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.25, 'rgba(255,255,255,0.5)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+  return new THREE.CanvasTexture(c);
+}
+const bloomTex = radialTexture();
+const engineGlows = [];
+
 // Ship: X-wing style — central fuselage, canopy, four wings in X formation, twin engines
 const ship = new THREE.Group();
 const hull = lambert(0xd9dde3), dark = lambert(0x4a505a);
@@ -237,6 +249,8 @@ for (const s of [-1, 1]) {
     const e = mesh(cylGeo, dark, 0.55, 1.5, 0.55, s * 0.7, y, 1.65, ship);
     e.rotation.x = Math.PI / 2;
     mesh(new THREE.SphereGeometry(0.2, 10, 8), glow(0xff4f8b), 1, 1, 1, s * 0.7, y, 2.45, ship);
+    const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: bloomTex, color: 0xff77aa, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }));
+    spr.position.set(s * 0.7, y, 2.6); spr.scale.set(1.7, 1.7, 1); ship.add(spr); engineGlows.push(spr);
   }
 }
 scene.add(ship);
@@ -320,7 +334,7 @@ function buildCourse() {
 }
 
 // ---------- Game flow ----------
-let clock = 0, lastCount = 0, warned = false;
+let clock = 0, lastCount = 0, warned = false, animT = 0;
 const show = (id, on) => $(id).classList.toggle('hidden', !on);
 function setScore(n) { score = n; $('score').textContent = n; }
 
@@ -467,6 +481,8 @@ $('volume').oninput = e => { vol.level = +e.target.value; applyVolume(); };
 
 // ---------- Main loop ----------
 function step(dt) {
+  animT += dt;
+  for (const s of engineGlows) s.material.opacity = 0.72 + 0.25 * (0.5 + 0.5 * Math.sin(animT * 24 + s.position.x * 9 + s.position.y * 5));
   const speed = level && state !== 'menu' ? level.speed : 20;
   if (state !== 'over') {
     for (const c of chunks) { c.position.z += speed * dt; if (c.position.z > CHUNK) c.position.z -= CHUNK * chunks.length; }
