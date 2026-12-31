@@ -101,6 +101,70 @@ function detail(group, geo, mat, count, shade) {
   }
   inst.frustumCulled = false; group.add(inst);
 }
+// Hull greebling: armour plates carrying small machinery, pipe runs and vents.
+// Decoration only: floor pieces stay low and wall pieces stay outside the lanes.
+function greeble(group) {
+  const boxes = [], pipes = [];
+  // u runs along the surface, v is height above it; surf 0 = floor, -1 / 1 = walls
+  const put = (list, surf, u, v, z, w, h, d, shade, alongZ) => list.push({ surf, u, v, z, w, h, d, shade, alongZ });
+  for (const surf of [0, -1, 1]) {
+    const span = () => surf ? rand(0.3, 16) : rand(-9, 9);
+    for (let i = 0; i < 38; i++) {
+      const u = span(), z = rand(-19, 19), w = rand(1, 3.2), d = rand(1.5, 5), h = rand(0.05, surf ? 0.45 : 0.12);
+      put(boxes, surf, u, h / 2, z, w, h, d, rand(0.55, 0.95));
+      for (let j = 0; j < 7; j++) {
+        const s = rand(0.12, 0.55), top = rand(0.06, surf ? 0.5 : 0.18);
+        put(boxes, surf, u + rand(-w, w) / 2.4, h + top / 2, z + rand(-d, d) / 2.4, s, top, s * rand(0.5, 2.5), rand(0.4, 1.25));
+      }
+      if (i % 4 === 0) for (let j = 0; j < 6; j++) // vent slats
+        put(boxes, surf, u, h + 0.08, z - d / 3 + j * d / 8, w * 0.7, 0.12, d / 20, 0.25);
+    }
+    for (let i = 0; i < 9; i++) { // pipe runs with collars
+      const u = span(), z = rand(-10, 10), len = rand(8, 20), r = rand(0.1, surf ? 0.34 : 0.16);
+      put(pipes, surf, u, r, z, r, len, r, rand(0.7, 1.1), true);
+      for (let k = -len / 2; k <= len / 2; k += 2.5) put(pipes, surf, u, r, z + k, r * 1.35, 0.22, r * 1.35, 0.45, true);
+    }
+  }
+  for (const [list, geo] of [[boxes, boxGeo], [pipes, cylGeo]]) {
+    const inst = new THREE.InstancedMesh(geo, lambert(0x8b9099), list.length);
+    list.forEach((g, i) => {
+      dummy.rotation.set(g.alongZ ? Math.PI / 2 : 0, 0, 0);
+      if (!g.surf) { dummy.position.set(g.u, g.v, g.z); dummy.scale.set(g.w, g.alongZ ? g.h : g.h, g.d); }
+      else {
+        dummy.position.set(g.surf * (9.65 - g.v), g.u, g.z);
+        if (g.alongZ) dummy.scale.set(g.w, g.h, g.d); else dummy.scale.set(g.h, g.w, g.d);
+      }
+      if (g.alongZ) dummy.scale.set(g.w * 2, g.h, g.d * 2);
+      dummy.updateMatrix(); inst.setMatrixAt(i, dummy.matrix);
+      inst.setColorAt(i, tint.setScalar(g.shade));
+    });
+    inst.frustumCulled = false; group.add(inst);
+  }
+}
+// Wall displacement: random height maps push a fine grid into stepped armour and grooves.
+const wallGeo = new THREE.PlaneGeometry(CHUNK, 18, 240, 108);
+function wallMaterial() {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 512;
+  const x = c.getContext('2d');
+  const block = (l, t, w, h, v) => { x.fillStyle = `rgb(${v},${v},${v})`; x.fillRect(l | 0, t | 0, w | 0, h | 0); };
+  block(0, 0, 1024, 512, 110);
+  for (let i = 0; i < 170; i++) { // raised and sunken panels, each with a groove round it
+    const w = rand(30, 170), h = rand(20, 100), l = rand(-20, 1000), t = rand(-20, 490);
+    block(l - 5, t - 5, w + 10, h + 10, 20);
+    block(l, t, w, h, rand(60, 255) | 0);
+    if (i % 3 === 0) block(l + w * 0.2, t + h * 0.25, w * 0.6, h * 0.5, rand(40, 255) | 0);
+  }
+  for (let i = 0; i < 5; i++) block(0, rand(20, 490), 1024, rand(8, 16), 0); // long trenches
+  const map = new THREE.CanvasTexture(c);
+  return new THREE.MeshPhongMaterial({
+    color: 0xa4aab5, map, displacementMap: map, displacementScale: 0.6,
+    bumpMap: map, bumpScale: 0.05, flatShading: true, shininess: 8, specular: 0x222222
+  });
+}
+const wallMats = [wallMaterial(), wallMaterial(), wallMaterial()];
+function displacedWalls(group) {
+  for (const s of [-1, 1]) mesh(wallGeo, pick(wallMats), 1, 1, 1, s * 9.98, 9, 0, group).rotation.y = -s * Math.PI / 2;
+}
 function buildTrench() {
   chunks.splice(0).forEach(c => { scene.remove(c); c.children.forEach(m => m.dispose && m.dispose()); });
   for (let i = 0; i < 8; i++) {
@@ -111,6 +175,8 @@ function buildTrench() {
     detail(g, cylGeo, lambert(0x8b9099), 30, 0.9);
     for (let j = 0; j < 4; j++)
       mesh(boxGeo, glow(pick([0xff5a3c, 0xffd9a0, 0x6ab8ff])), 0.2, 0.3, 1, pick([-8.6, 8.6]), rand(2, 13), rand(-20, 20), g);
+    greeble(g);
+    displacedWalls(g);
     g.position.z = -i * CHUNK; scene.add(g); chunks.push(g);
   }
 }
