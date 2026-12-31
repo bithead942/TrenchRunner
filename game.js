@@ -70,11 +70,11 @@ function nebulaTexture() {
   const c = document.createElement('canvas'); c.width = 2048; c.height = 1024;
   const x = c.getContext('2d');
   x.fillStyle = '#02030a'; x.fillRect(0, 0, 2048, 1024);
-  for (let i = 0; i < 60; i++) {
-    const cx = rand(0, 2048), cy = rand(0, 1024), r = rand(160, 620), hue = pick([205, 250, 265, 285, 320]);
+  for (let i = 0; i < 42; i++) {
+    const cx = rand(0, 2048), cy = rand(0, 1024), r = rand(90, 400), hue = pick([205, 250, 265, 285, 320]);
     const g = x.createRadialGradient(cx, cy, 0, cx, cy, r);
-    g.addColorStop(0, `hsla(${hue},90%,${rand(30, 55)}%,${rand(0.14, 0.3)})`);
-    g.addColorStop(0.55, `hsla(${hue},90%,35%,${rand(0.06, 0.14)})`);
+    g.addColorStop(0, `hsla(${hue},85%,${rand(22, 48)}%,${rand(0.05, 0.17)})`);
+    g.addColorStop(0.55, `hsla(${hue},85%,30%,${rand(0.02, 0.07)})`);
     g.addColorStop(1, 'hsla(0,0%,0%,0)');
     x.fillStyle = g; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill();
   }
@@ -183,9 +183,11 @@ function wallMaterial() {
   }
   for (let i = 0; i < 5; i++) block(0, rand(20, 490), 1024, rand(8, 16), 0); // long trenches
   const map = new THREE.CanvasTexture(c);
-  return new THREE.MeshPhongMaterial({
+  // Subsurface-scattering look: physical material with a warm sheen fuzzing the panel edges
+  return new THREE.MeshPhysicalMaterial({
     color: 0xa4aab5, map, displacementMap: map, displacementScale: 0.6,
-    bumpMap: map, bumpScale: 0.05, flatShading: true, shininess: 8, specular: 0x222222
+    bumpMap: map, bumpScale: 0.05, flatShading: true, roughness: 0.85,
+    sheen: 0.8, sheenRoughness: 0.55, sheenColor: new THREE.Color(0xff9a5e)
   });
 }
 const wallMats = [wallMaterial(), wallMaterial(), wallMaterial()];
