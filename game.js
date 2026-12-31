@@ -194,7 +194,43 @@ const wallMats = [wallMaterial(), wallMaterial(), wallMaterial()];
 function displacedWalls(group) {
   for (const s of [-1, 1]) mesh(wallGeo, pick(wallMats), 1, 1, 1, s * 9.98, 9, 0, group).rotation.y = -s * Math.PI / 2;
 }
+
+// Volumetric light shafts: additive gradient planes slanting through the trench, plus a star glow
+function shaftTexture() {
+  const c = document.createElement('canvas'); c.width = 64; c.height = 256;
+  const x = c.getContext('2d');
+  let g = x.createLinearGradient(0, 0, 0, 256);
+  g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, 'rgba(255,255,255,0.9)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 64, 256);
+  g = x.createLinearGradient(0, 0, 64, 0);
+  g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(0.5, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,1)');
+  x.globalCompositeOperation = 'destination-in'; x.fillStyle = g; x.fillRect(0, 0, 64, 256);
+  return new THREE.CanvasTexture(c);
+}
+function radialTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const x = c.getContext('2d');
+  const g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.25, 'rgba(255,255,255,0.5)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+  return new THREE.CanvasTexture(c);
+}
+const shaftTex = shaftTexture(), starTex = radialTexture();
+const shafts = [];
+function lightShafts(group) {
+  for (let i = 0; i < 3; i++) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(rand(2, 4), rand(35, 60)),
+      new THREE.MeshBasicMaterial({ map: shaftTex, color: 0xffe9c4, transparent: true, opacity: rand(0.08, 0.16), blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    m.position.set(rand(-8, 8), rand(10, 22), rand(-18, 18));
+    m.rotation.set(0, rand(-0.4, 0.4), rand(-0.25, 0.25));
+    group.add(m); shafts.push(m);
+  }
+}
+const starGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: starTex, color: 0xfff3d0, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
+starGlow.position.set(28, 62, -220); starGlow.scale.set(70, 70, 1); scene.add(starGlow);
+let animT = 0;
 function buildTrench() {
+  shafts.length = 0;
   chunks.splice(0).forEach(c => { scene.remove(c); c.children.forEach(m => m.dispose && m.dispose()); });
   for (let i = 0; i < 8; i++) {
     const g = new THREE.Group();
@@ -206,6 +242,7 @@ function buildTrench() {
       mesh(boxGeo, glow(pick([0xff5a3c, 0xffd9a0, 0x6ab8ff])), 0.2, 0.3, 1, pick([-8.6, 8.6]), rand(2, 13), rand(-20, 20), g);
     greeble(g);
     displacedWalls(g);
+    lightShafts(g);
     g.position.z = -i * CHUNK; scene.add(g); chunks.push(g);
   }
 }
@@ -467,6 +504,8 @@ $('volume').oninput = e => { vol.level = +e.target.value; applyVolume(); };
 
 // ---------- Main loop ----------
 function step(dt) {
+  animT += dt;
+  for (const s of shafts) s.material.opacity = 0.07 + 0.06 * (0.5 + 0.5 * Math.sin(animT * 1.7 + s.position.z));
   const speed = level && state !== 'menu' ? level.speed : 20;
   if (state !== 'over') {
     for (const c of chunks) { c.position.z += speed * dt; if (c.position.z > CHUNK) c.position.z -= CHUNK * chunks.length; }
