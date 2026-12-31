@@ -227,27 +227,35 @@ function radialTexture() {
 const bloomTex = radialTexture();
 const engineGlows = [];
 
-// Ship: X-wing style — central fuselage, canopy, four wings in X formation, twin engines
+// Ship: T-65B X-wing — sleek fuselage, canopy, chin intakes, swept X wings with tip cannons, four engines
 const ship = new THREE.Group();
-const hull = lambert(0xd9dde3), dark = lambert(0x4a505a);
-const nose = mesh(new THREE.ConeGeometry(0.5, 3, 8), hull, 1, 1.3, 1, 0, 0, -2.1, ship);
+const hull = lambert(0xd9dde3), dark = lambert(0x4a505a), accent = lambert(0x8f959e);
+const nose = mesh(new THREE.ConeGeometry(0.42, 3.6, 8), hull, 1, 1.15, 1, 0, 0, -2.4, ship);
 nose.rotation.x = -Math.PI / 2;
-const body = mesh(cylGeo, hull, 1.1, 3.2, 1.1, 0, 0, 0.2, ship);
+const body = mesh(cylGeo, hull, 1.0, 3.4, 1.0, 0, 0, 0.1, ship);
 body.rotation.x = Math.PI / 2;
-mesh(boxGeo, dark, 0.9, 0.5, 1.6, 0, -0.1, 1.4, ship);
-mesh(new THREE.SphereGeometry(0.45, 12, 8), glow(0x24334a), 0.9, 0.7, 1.6, 0, 0.5, -0.5, ship);
+mesh(boxGeo, dark, 0.8, 0.45, 1.5, 0, -0.05, 1.55, ship);
+mesh(boxGeo, accent, 0.28, 0.05, 2.4, 0, -0.5, 0.1, ship);
+for (const s of [-1, 1]) mesh(boxGeo, dark, 0.45, 0.26, 1.1, s * 0.4, -0.36, -1.5, ship);
+const canopy = mesh(new THREE.SphereGeometry(0.4, 14, 10), glow(0x24334a), 0.85, 0.7, 1.5, 0, 0.45, -0.75, ship);
 for (const s of [-1, 1]) {
   for (const d of [-1, 1]) {
     const w = new THREE.Group();
-    w.position.set(s * 0.6, d * 0.3, 0.5);
-    mesh(boxGeo, hull, 2.6, 0.09, 0.9, s * 1.3, 0, 0, w);
-    mesh(boxGeo, dark, 0.5, 0.12, 0.95, s * 2.55, 0, 0, w);
+    w.position.set(s * 0.55, d * 0.28, 0.4);
+    mesh(boxGeo, hull, 2.4, 0.1, 1.0, s * 1.2, 0, 0.1, w);
+    mesh(boxGeo, accent, 2.2, 0.05, 0.65, s * 1.25, -0.03, 0.5, w);
+    mesh(boxGeo, dark, 0.32, 0.32, 0.5, s * 2.4, 0, -0.15, w);
+    const gun = mesh(cylGeo, dark, 0.13, 1.5, 0.13, s * 2.4, 0, -0.5, w);
+    gun.rotation.x = Math.PI / 2;
+    w.rotation.order = 'YXZ';
+    w.rotation.y = -s * 0.38;
     w.rotation.z = s * d * 0.35;
     ship.add(w);
   }
   for (const y of [-0.4, 0.4]) {
     const e = mesh(cylGeo, dark, 0.55, 1.5, 0.55, s * 0.7, y, 1.65, ship);
     e.rotation.x = Math.PI / 2;
+    mesh(new THREE.TorusGeometry(0.3, 0.05, 8, 16), dark, 1, 1, 1, s * 0.7, y, 0.92, ship);
     mesh(new THREE.SphereGeometry(0.2, 10, 8), glow(0xff4f8b), 1, 1, 1, s * 0.7, y, 2.45, ship);
     const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: bloomTex, color: 0xff77aa, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }));
     spr.position.set(s * 0.7, y, 2.6); spr.scale.set(1.7, 1.7, 1); ship.add(spr); engineGlows.push(spr);
