@@ -227,10 +227,35 @@ function radialTexture() {
 const bloomTex = radialTexture();
 const engineGlows = [];
 
+// Anisotropic brushed-metal reflections, applied only to the ship's few materials
+function anisotropic(shader) {
+  shader.fragmentShader = shader.fragmentShader.replace('#include <output_fragment>', `
+  {
+    vec3 V = normalize(vViewPosition);
+    vec3 Z = normalize((viewMatrix * vec4(0.0, 0.0, 1.0, 0.0)).xyz);
+    vec3 T = normalize(Z - normal * dot(normal, Z) + vec3(1e-4));
+    vec3 B = cross(normal, T);
+    vec3 dirs[3]; vec3 cols[3];
+    dirs[0] = vec3(-0.5, 0.6, -0.6); cols[0] = vec3(0.55, 0.70, 1.00);
+    dirs[1] = vec3( 0.6, 0.4, -0.7); cols[1] = vec3(1.00, 0.78, 0.55);
+    dirs[2] = vec3( 0.0, 1.0,  0.2); cols[2] = vec3(0.60, 0.65, 0.75);
+    for (int i = 0; i < 3; i++) {
+      vec3 L = normalize((viewMatrix * vec4(dirs[i], 0.0)).xyz);
+      vec3 H = normalize(L + V);
+      float nh = max(dot(normal, H), 0.05);
+      float x = dot(H, T) / 0.12, y = dot(H, B) / 0.6;
+      float spec = exp(-(x * x + y * y) / (nh * nh));
+      outgoingLight += cols[i] * spec * (0.25 + diffuseColor.rgb) * 0.42 * smoothstep(-0.1, 0.3, dot(normal, L));
+    }
+  }
+  #include <output_fragment>`);
+}
+const brushed = material => { material.onBeforeCompile = anisotropic; return material; };
+
 // Ship: T-65B X-wing — sleek fuselage, canopy, chin intakes, swept X wings with tip cannons, four engines
 const ship = new THREE.Group();
-const hull = lambert(0xd9dde3), dark = lambert(0x4a505a), accent = lambert(0x8f959e);
-const nose = mesh(new THREE.ConeGeometry(0.42, 3.6, 8), hull, 1, 1.15, 1, 0, 0, -2.4, ship);
+const hull = brushed(lambert(0xd9dde3)), dark = brushed(lambert(0x4a505a)), accent = brushed(lambert(0x8f959e));
+const nose = mesh(new THREE.CylinderGeometry(0.45, 0.55, 1.8, 8), hull, 1, 1.2, 1, 0, 0, -2.5, ship);
 nose.rotation.x = -Math.PI / 2;
 const body = mesh(cylGeo, hull, 1.0, 3.4, 1.0, 0, 0, 0.1, ship);
 body.rotation.x = Math.PI / 2;
@@ -256,8 +281,8 @@ for (const s of [-1, 1]) {
     const e = mesh(cylGeo, dark, 0.55, 1.5, 0.55, s * 0.7, y, 1.65, ship);
     e.rotation.x = Math.PI / 2;
     mesh(new THREE.TorusGeometry(0.3, 0.05, 8, 16), dark, 1, 1, 1, s * 0.7, y, 0.92, ship);
-    mesh(new THREE.SphereGeometry(0.2, 10, 8), glow(0xff4f8b), 1, 1, 1, s * 0.7, y, 2.45, ship);
-    const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: bloomTex, color: 0xff77aa, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }));
+    mesh(new THREE.SphereGeometry(0.2, 10, 8), glow(0x9fd8ff), 1, 1, 1, s * 0.7, y, 2.45, ship);
+    const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: bloomTex, color: 0x8ecbff, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }));
     spr.position.set(s * 0.7, y, 2.6); spr.scale.set(1.7, 1.7, 1); ship.add(spr); engineGlows.push(spr);
   }
 }
