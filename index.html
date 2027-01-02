@@ -1,16 +1,18 @@
 <!DOCTYPE html>
 <html><head><meta charset="utf-8"><title>Trench Runner</title>
 <style>
+@font-face{font-family:'StarJedi';src:url('StarJedi-DGRW.ttf');font-display:swap}
 *{box-sizing:border-box;margin:0;user-select:none;touch-action:none}
 body{background:#000;overflow:hidden;color:#e8edf2;font-family:Bahnschrift,'Arial Narrow',sans-serif}
 #stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;overflow:hidden}
 #view,.screen,#flash{position:absolute;inset:0}
 .screen{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:36px;background:#000a}
 .hidden{display:none!important}
-h1{font-size:130px;letter-spacing:6px;color:#ffd83d}
+h1,h2,button{font-family:'StarJedi',Bahnschrift,'Arial Narrow',sans-serif;color:#ffd83d}
+h1{font-size:130px;letter-spacing:6px}
 h2{font-size:64px}
 .row{display:flex;gap:40px;align-items:center;font-size:34px}
-button{font:inherit;font-size:44px;color:inherit;background:#161b22;border:3px solid #8b97a5;border-radius:10px;padding:28px 50px;min-width:300px}
+button{font-size:44px;background:#161b22;border:3px solid #8b97a5;border-radius:10px;padding:28px 50px;min-width:300px}
 button:active{background:#ff4f7b}
 button small{display:block;font-size:26px;opacity:.75}
 input{width:260px;height:50px;touch-action:none}
@@ -23,7 +25,7 @@ input{width:260px;height:50px;touch-action:none}
 #goal{right:-40px}
 #end{position:absolute;right:30px;bottom:70px;min-width:220px;font-size:32px;padding:22px}
 #endVideo{position:absolute;left:12.5%;top:12.5%;width:75%;height:75%;object-fit:contain;background:#000;border:4px solid #8b97a5;z-index:5;cursor:pointer}
-#howto{font-size:40px;letter-spacing:3px;color:#ffd83d}
+#howto{font-family:'StarJedi',Bahnschrift,'Arial Narrow',sans-serif;font-size:40px;letter-spacing:3px;color:#ffd83d}
 #hint{font-size:26px;opacity:.7;line-height:1.5}
 #exit{position:absolute;right:40px;bottom:40px}
 #count{position:absolute;width:100%;top:300px;text-align:center;font-size:260px;text-shadow:0 0 30px #000}
