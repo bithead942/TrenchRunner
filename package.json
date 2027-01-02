@@ -10,6 +10,7 @@
   "build": {
     "appId": "com.trenchrunner.game",
     "productName": "Trench Runner",
+    "electronLanguages": ["en-US"],
     "win": {
       "icon": "TrenchRunner.ico",
       "signtoolOptions": {
