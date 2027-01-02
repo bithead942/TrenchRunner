@@ -11,7 +11,10 @@
     "appId": "com.trenchrunner.game",
     "productName": "Trench Runner",
     "win": {
-      "icon": "TrenchRunner.ico"
+      "icon": "TrenchRunner.ico",
+      "signtoolOptions": {
+        "certificateSha1": "B128F67C1D3F541CA536D074885064EE6057C723"
+      }
     }
   },
   "dependencies": {
